@@ -1,0 +1,8 @@
+server:
+  port: 8086
+
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/interview_db
+    username: ${DB_USER:smart}
+    password: ${DB_PASSWORD:smart}

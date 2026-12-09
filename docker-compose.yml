@@ -1,0 +1,183 @@
+# Lance TOUTE l'application :
+#   1) ./mvnw clean package -DskipTests      (construit les jars)
+#   2) docker compose up -d --build
+# Pour le developpement local, seulement la base et RabbitMQ :
+#   docker compose up -d postgres rabbitmq
+
+x-common-env: &common-env
+  CONFIG_SERVER_URL: http://config-server:8888
+  EUREKA_URL: http://discovery-server:8761/eureka
+  DB_HOST: postgres
+  DB_PORT: 5432
+  DB_USER: ${POSTGRES_USER:-smart}
+  DB_PASSWORD: ${POSTGRES_PASSWORD:-smart}
+  RABBIT_HOST: rabbitmq
+  JWT_SECRET: ${JWT_SECRET:-smart-recruitment-demo-secret-key-change-me-2026}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sr-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-smart}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-smart}
+      POSTGRES_DB: smart
+    ports:
+      - "5433:5432"   # 5433 cote PC pour ne pas gener un PostgreSQL deja installe
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-smart}"]
+      interval: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: sr-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"   # interface web : http://localhost:15672 (guest / guest)
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      retries: 10
+
+  discovery-server:
+    build: ./infrastructure/discovery-server
+    container_name: sr-discovery-server
+    ports:
+      - "8761:8761"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8761/actuator/health"]
+      interval: 10s
+      retries: 12
+
+  config-server:
+    build: ./infrastructure/config-server
+    container_name: sr-config-server
+    ports:
+      - "8888:8888"
+    environment:
+      EUREKA_URL: http://discovery-server:8761/eureka
+      CONFIG_REPO_PATH: file:/config-repo/
+    volumes:
+      - ./config-repo:/config-repo:ro
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8888/actuator/health"]
+      interval: 10s
+      retries: 12
+
+  api-gateway:
+    build: ./infrastructure/api-gateway
+    container_name: sr-api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      <<: *common-env
+    depends_on:
+      config-server:
+        condition: service_healthy
+
+  auth-service:
+    build: ./services/auth-service
+    container_name: sr-auth-service
+    ports:
+      - "8081:8081"
+    environment:
+      <<: *common-env
+    depends_on:
+      config-server:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+
+  recruiter-service:
+    build: ./services/recruiter-service
+    container_name: sr-recruiter-service
+    ports:
+      - "8082:8082"
+    environment:
+      <<: *common-env
+    depends_on:
+      config-server:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+
+  job-offer-service:
+    build: ./services/job-offer-service
+    container_name: sr-job-offer-service
+    ports:
+      - "8083:8083"
+    environment:
+      <<: *common-env
+    depends_on:
+      config-server:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+
+  candidate-service:
+    build: ./services/candidate-service
+    container_name: sr-candidate-service
+    ports:
+      - "8084:8084"
+    environment:
+      <<: *common-env
+    depends_on:
+      config-server:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+
+  application-service:
+    build: ./services/application-service
+    container_name: sr-application-service
+    ports:
+      - "8085:8085"
+    environment:
+      <<: *common-env
+    depends_on:
+      config-server:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  interview-service:
+    build: ./services/interview-service
+    container_name: sr-interview-service
+    ports:
+      - "8086:8086"
+    environment:
+      <<: *common-env
+    depends_on:
+      config-server:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  notification-service:
+    build: ./services/notification-service
+    container_name: sr-notification-service
+    ports:
+      - "8087:8087"
+    environment:
+      <<: *common-env
+    depends_on:
+      config-server:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+volumes:
+  pgdata:

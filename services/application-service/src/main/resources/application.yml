@@ -1,0 +1,6 @@
+# Le reste de la configuration (port, base, Eureka, RabbitMQ) est dans config-repo/application-service.yml
+spring:
+  application:
+    name: application-service
+  config:
+    import: "optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}"

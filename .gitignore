@@ -1,0 +1,26 @@
+# Maven / Java
+target/
+*.class
+*.log
+hs_err_pid*
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+
+# Angular / Node
+node_modules/
+dist/
+.angular/
+
+# Secrets et environnement
+.env
+*.env.local
+
+# Systeme
+.DS_Store
+Thumbs.db
