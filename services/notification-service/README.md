@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Responsable** | Membre 4 |
+| **Responsable** | Nizar |
 | **Port** | 8087 |
 | **Nom Eureka** | `NOTIFICATION-SERVICE` |
 | **Base de donnees** | PostgreSQL `notification_db` |

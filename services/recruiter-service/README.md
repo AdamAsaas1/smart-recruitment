@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Responsable** | Membre 2 |
+| **Responsable** | Adam |
 | **Port** | 8082 |
 | **Nom Eureka** | `RECRUITER-SERVICE` |
 | **Base de donnees** | PostgreSQL `recruiter_db` |
