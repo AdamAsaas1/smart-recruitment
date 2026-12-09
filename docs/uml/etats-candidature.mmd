@@ -1,0 +1,11 @@
+stateDiagram-v2
+    direction LR
+    [*] --> SUBMITTED : le candidat postule
+    SUBMITTED --> IN_REVIEW : le recruteur ouvre le dossier
+    SUBMITTED --> REJECTED
+    IN_REVIEW --> INTERVIEW : entretien planifié
+    IN_REVIEW --> REJECTED
+    INTERVIEW --> ACCEPTED
+    INTERVIEW --> REJECTED
+    ACCEPTED --> [*]
+    REJECTED --> [*]

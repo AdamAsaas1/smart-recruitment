@@ -1,0 +1,42 @@
+flowchart LR
+    V(("👤 Visiteur"))
+    C(("👤 Candidat"))
+    R(("👤 Recruteur"))
+    A(("👤 Admin"))
+    S(("⚙ Système<br/>batch"))
+    subgraph SYS["Plateforme SmartRecruitment"]
+        direction TB
+        UC1(["Rechercher et consulter les offres"])
+        UC2(["Créer un compte"])
+        UC3(["Se connecter"])
+        UC4(["Gérer son profil et déposer son CV"])
+        UC5(["Postuler à une offre"])
+        UC6(["Suivre ses candidatures"])
+        UC7(["Consulter ses notifications"])
+        UC8(["Gérer son entreprise"])
+        UC9(["Publier / modifier / clôturer une offre"])
+        UC10(["Traiter les candidatures<br/>(changer le statut)"])
+        UC11(["Planifier un entretien"])
+        UC12(["Consulter le tableau de bord"])
+        UC13(["Gérer les comptes et modérer les offres"])
+        UC14(["Clôturer les offres expirées"])
+    end
+    V --- UC1
+    V --- UC2
+    C --- UC1
+    C --- UC4
+    C --- UC5
+    C --- UC6
+    C --- UC7
+    UC5 -. "«include»" .-> UC3
+    UC4 -. "«include»" .-> UC3
+    R --- UC8
+    R --- UC9
+    R --- UC10
+    R --- UC11
+    R --- UC12
+    R --- UC7
+    UC9 -. "«include»" .-> UC3
+    UC11 -. "«extend»" .-> UC10
+    A --- UC13
+    S --- UC14

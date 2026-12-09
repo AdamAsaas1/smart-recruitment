@@ -1,0 +1,41 @@
+gantt
+    title SmartRecruitment – planning du 09/12 au 29/12/2026
+    dateFormat YYYY-MM-DD
+    axisFormat %d/%m
+    excludes 2026-12-25
+    section Gestion de projet
+    Dépôt GitHub, branches, squelette      :done, g1, 2026-12-08, 2d
+    Cahier des charges et planning          :active, g2, 2026-12-09, 3d
+    Points d'équipe et revues de PR         :g3, 2026-12-09, 20d
+    section Conception
+    Cas d'utilisation (toute l'équipe)      :c1, 2026-12-10, 2d
+    Diagramme de classes                    :c2, 2026-12-10, 4d
+    Diagrammes de séquence                  :c3, 2026-12-11, 4d
+    Jalon v0.1                              :milestone, m1, 2026-12-15, 0d
+    section Adam ASAAS (chef)
+    auth-service (inscription, connexion, JWT) :a1, 2026-12-10, 5d
+    Squelette Angular                       :a2, 2026-12-13, 3d
+    Filtre JWT Gateway, guards, intercepteur :a3, 2026-12-16, 4d
+    Docker Compose complet, README          :a4, 2026-12-23, 3d
+    section Adam BIBILOU
+    Entités + CRUD recruiter et job-offer   :b1, 2026-12-10, 6d
+    Règles métier offres, recherche         :b2, 2026-12-16, 4d
+    Pages Angular offres et entreprise      :b3, 2026-12-18, 4d
+    section Chafiq MOUYAH
+    Entités + CRUD candidate et application :d1, 2026-12-10, 6d
+    OpenFeign + Resilience4J + RabbitMQ     :d2, 2026-12-16, 4d
+    Pages Angular candidat et candidatures  :d3, 2026-12-18, 4d
+    section Nizar BELKHADIRE
+    Entités + CRUD interview et notification :e1, 2026-12-10, 6d
+    Consommation RabbitMQ, interview.scheduled :e2, 2026-12-16, 4d
+    Pages Angular entretiens, notifications, dashboard :e3, 2026-12-18, 4d
+    section Intégration et qualité
+    Jalon v0.2 (démo de bout en bout)       :milestone, m2, 2026-12-22, 0d
+    Tests unitaires et d'intégration        :q1, 2026-12-21, 5d
+    Postman, Swagger, captures              :q2, 2026-12-23, 3d
+    Bonus GraphQL / Spring Batch            :q3, 2026-12-23, 4d
+    section Livraison
+    Rapport final et présentation           :l1, 2026-12-24, 4d
+    Répétitions de la démo                  :l2, 2026-12-27, 2d
+    Jalon v1.0                              :milestone, m3, 2026-12-28, 0d
+    Soutenance (date à confirmer)           :milestone, m4, 2026-12-29, 0d
