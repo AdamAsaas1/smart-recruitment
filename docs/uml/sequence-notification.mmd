@@ -1,0 +1,18 @@
+sequenceDiagram
+    autonumber
+    actor R as Recruteur
+    participant G as API Gateway
+    participant AP as application-service
+    participant MQ as RabbitMQ
+    participant N as notification-service
+    actor C as Candidat
+    R->>G: PATCH /api/applications/{id}/status { IN_REVIEW }
+    G->>AP: requête + X-User-Role = RECRUITER
+    AP->>AP: vérifie la transition (RG-05), enregistre l'historique
+    AP-)MQ: publie application.status-changed
+    AP-->>R: 200 OK
+    MQ-)N: notification.queue
+    N->>N: enregistre « Votre candidature est passée à IN_REVIEW »
+    C->>G: GET /api/notifications/user/{id}/unread-count
+    G->>N: requête
+    N-->>C: 1 notification non lue

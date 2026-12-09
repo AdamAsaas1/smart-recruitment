@@ -1,0 +1,117 @@
+classDiagram
+    direction LR
+    namespace auth_service {
+        class User {
+            Long id
+            String email
+            String passwordHash
+            Role role
+            boolean enabled
+            LocalDateTime createdAt
+        }
+    }
+    namespace recruiter_service {
+        class Company {
+            Long id
+            String name
+            String sector
+            String city
+            String website
+        }
+        class Recruiter {
+            Long id
+            Long userId
+            String firstName
+            String lastName
+            String phone
+            String position
+        }
+    }
+    namespace job_offer_service {
+        class JobOffer {
+            Long id
+            String title
+            String description
+            String city
+            ContractType contractType
+            List~String~ requiredSkills
+            Long recruiterId
+            String companyName
+            OfferStatus status
+            LocalDateTime publishedAt
+            LocalDate deadline
+            close()
+        }
+    }
+    namespace candidate_service {
+        class Candidate {
+            Long id
+            Long userId
+            String firstName
+            String lastName
+            String email
+            String phone
+            String city
+            List~String~ skills
+        }
+        class CurriculumVitae {
+            Long id
+            String fileName
+            long size
+            String storagePath
+            LocalDateTime uploadedAt
+        }
+    }
+    namespace application_service {
+        class Application {
+            Long id
+            Long offerId
+            Long candidateId
+            Long candidateUserId
+            Long recruiterId
+            ApplicationStatus status
+            String coverLetter
+            LocalDateTime appliedAt
+            changeStatus(newStatus)
+        }
+        class StatusHistory {
+            Long id
+            ApplicationStatus oldStatus
+            ApplicationStatus newStatus
+            LocalDateTime changedAt
+        }
+    }
+    namespace interview_service {
+        class Interview {
+            Long id
+            Long applicationId
+            Long recruiterId
+            LocalDateTime scheduledAt
+            InterviewMode mode
+            String location
+            InterviewStatus status
+            cancel()
+        }
+    }
+    namespace notification_service {
+        class Notification {
+            Long id
+            Long userId
+            String type
+            String title
+            String message
+            boolean read
+            LocalDateTime createdAt
+            markAsRead()
+        }
+    }
+    Company "1" --> "*" Recruiter : emploie
+    Candidate "1" *-- "0..1" CurriculumVitae : possède
+    Application "1" *-- "*" StatusHistory : historique
+    Recruiter ..> User : userId
+    Candidate ..> User : userId
+    JobOffer ..> Recruiter : recruiterId
+    Application ..> JobOffer : offerId
+    Application ..> Candidate : candidateId
+    Interview ..> Application : applicationId
+    Notification ..> User : userId
