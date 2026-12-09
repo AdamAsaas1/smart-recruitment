@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Responsable** | Membre 4 |
+| **Responsable** | Nizar |
 | **Port** | 8086 |
 | **Nom Eureka** | `INTERVIEW-SERVICE` |
 | **Base de donnees** | PostgreSQL `interview_db` |

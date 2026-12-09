@@ -71,12 +71,12 @@ smart-recruitment/
 | config-server | 8888 | – | Chef de projet |
 | api-gateway | 8080 | – | Chef de projet |
 | auth-service | 8081 | `auth_db` | Chef de projet |
-| recruiter-service | 8082 | `recruiter_db` | Membre 2 |
-| job-offer-service | 8083 | `joboffer_db` | Membre 2 |
-| candidate-service | 8084 | `candidate_db` | Membre 3 |
-| application-service | 8085 | `application_db` | Membre 3 |
-| interview-service | 8086 | `interview_db` | Membre 4 |
-| notification-service | 8087 | `notification_db` | Membre 4 |
+| recruiter-service | 8082 | `recruiter_db` | Adam |
+| job-offer-service | 8083 | `joboffer_db` | Adam |
+| candidate-service | 8084 | `candidate_db` | Chafiq |
+| application-service | 8085 | `application_db` | Chafiq |
+| interview-service | 8086 | `interview_db` | Nizar |
+| notification-service | 8087 | `notification_db` | Nizar |
 | PostgreSQL | 5433 | – | – |
 | RabbitMQ | 5672 / 15672 | – | – |
 | Angular | 4200 | – | Toute l'équipe |
@@ -127,6 +127,6 @@ docker compose up -d postgres rabbitmq
 | Membre | Rôle | Périmètre |
 |---|---|---|
 | Adam ASAAS | Chef de projet, architecte | Infrastructure, auth-service, sécurité, Docker |
-| Membre 2 | Développeur | recruiter-service, job-offer-service |
-| Membre 3 | Développeur | candidate-service, application-service |
-| Membre 4 | Développeur | interview-service, notification-service |
+| Adam | Développeur | recruiter-service, job-offer-service |
+| Chafiq | Développeur | candidate-service, application-service |
+| Nizar | Développeur | interview-service, notification-service |

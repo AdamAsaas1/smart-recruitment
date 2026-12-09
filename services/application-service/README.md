@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Responsable** | Membre 3 |
+| **Responsable** | Chafiq |
 | **Port** | 8085 |
 | **Nom Eureka** | `APPLICATION-SERVICE` |
 | **Base de donnees** | PostgreSQL `application_db` |

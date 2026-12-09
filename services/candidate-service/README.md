@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Responsable** | Membre 3 |
+| **Responsable** | Chafiq |
 | **Port** | 8084 |
 | **Nom Eureka** | `CANDIDATE-SERVICE` |
 | **Base de donnees** | PostgreSQL `candidate_db` |

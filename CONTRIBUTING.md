@@ -14,10 +14,10 @@ docs/*     ← documentation (UML, rapport)
 
 | Branche | Responsable |
 |---|---|
-| `feature/infrastructure`, `feature/auth-service` | Adam (chef) |
-| `feature/recruiter-service`, `feature/job-offer-service` | Membre 2 |
-| `feature/candidate-service`, `feature/application-service` | Membre 3 |
-| `feature/interview-service`, `feature/notification-service` | Membre 4 |
+| `feature/infrastructure`, `feature/auth-service` | Adam ASAAS (chef) |
+| `feature/recruiter-service`, `feature/job-offer-service` | Adam |
+| `feature/candidate-service`, `feature/application-service` | Chafiq |
+| `feature/interview-service`, `feature/notification-service` | Nizar |
 | `feature/frontend-<partie>` | Responsable de la partie concernée |
 
 ## 2. Le cycle de travail

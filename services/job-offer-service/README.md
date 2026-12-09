@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Responsable** | Membre 2 |
+| **Responsable** | Adam |
 | **Port** | 8083 |
 | **Nom Eureka** | `JOB-OFFER-SERVICE` |
 | **Base de donnees** | PostgreSQL `joboffer_db` |
