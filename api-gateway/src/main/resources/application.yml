@@ -15,3 +15,7 @@ spring:
               uri: lb://AUTH-SERVICE
               predicates:
                 - Path=/api/auth/**
+            - id: candidate-service
+              uri: lb://CANDIDATE-SERVICE
+              predicates:
+                - Path=/api/candidates/**
