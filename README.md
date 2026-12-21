@@ -21,7 +21,8 @@ Encadrant : Pr. BAKKALI YEDRI Othman
 | `recruiter-service`, `job-offer-service` | 🔜 À faire | Adam BIBILOU |
 | `candidate-service`, `application-service` (OpenFeign + Resilience4J) | 🔜 À faire | Chafiq MOUYAH |
 | `interview-service`, `notification-service` (RabbitMQ) | 🔜 À faire | Nizar BELKHADIRE |
-| Frontend Angular | 🔜 À faire | Toute l'équipe |
+| Angular : connexion (formulaire réactif), intercepteur JWT, guard, page « Mon compte » | ✅ Fait | Adam ASAAS |
+| Angular : pages des offres, candidatures, entretiens, notifications | 🔜 À faire | Toute l'équipe |
 | Docker Compose, tests, Postman | 🔜 À faire | Toute l'équipe |
 
 L'historique Git montre qui a fait quoi : chaque fonctionnalité arrive par une branche `feature/...` et une Pull Request relue.
@@ -74,7 +75,8 @@ smart-recruitment/
 │       ├── entity/       User, Role              (la table users)
 │       ├── dto/          RegisterRequest, LoginRequest, LoginResponse, UserResponse
 │       └── config/       PasswordConfig          (BCrypt)
-├── frontend/           application Angular (à venir)
+├── frontend/
+│   └── smart-recruitment-ui/   application Angular 22 (port 4200)
 ├── docs/               cahier des charges, UML, contrats d'API, planning, rapport
 ├── .github/            CI GitHub Actions, modèles de Pull Request et d'issues
 └── pom.xml             POM parent : Spring Boot 3.5, Spring Cloud 2025.0, Java 21
@@ -98,7 +100,7 @@ Les nouveaux services (par exemple `job-offer-service/`) s'ajoutent **à la raci
 | notification-service | 8087 | `notification_db` | `NOTIFICATION-SERVICE` | 🔜 |
 | PostgreSQL (Docker) | 5433 | – | – | ✅ |
 | RabbitMQ | 5672 / 15672 | – | – | 🔜 |
-| Angular | 4200 | – | – | 🔜 |
+| Angular | 4200 | – | – | ✅ |
 
 ## Démarrer le projet en local
 
@@ -127,7 +129,17 @@ Ou en ligne de commande, une fenêtre par application :
 ./mvnw -pl auth-service spring-boot:run
 ```
 
-### 3. Vérifier
+### 3. Le frontend Angular
+```bash
+cd frontend/smart-recruitment-ui
+npm install      # la première fois seulement
+npm start        # lance Angular avec le proxy vers la Gateway
+```
+Puis ouvrir http://localhost:4200 et se connecter (par exemple avec un compte créé via `/api/auth/register`).
+
+Le fichier `proxy.conf.json` transmet les appels `/api/...` d'Angular (port 4200) à la Gateway (port 8080) : le navigateur croit parler au même site, il n'y a donc pas de blocage CORS pendant le développement.
+
+### 4. Vérifier
 - Eureka : http://localhost:8761 (on doit voir `API-GATEWAY` et `AUTH-SERVICE`)
 - Config Server : http://localhost:8888/auth-service/default (on doit voir `jwt.secret` et `jwt.expiration`)
 

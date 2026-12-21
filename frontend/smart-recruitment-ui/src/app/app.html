@@ -1,0 +1,15 @@
+<header class="topbar">
+  <span class="brand">SmartRecruitment</span>
+  <nav>
+    @if (auth.isLoggedIn()) {
+    <a routerLink="/compte">Mon compte</a>
+    <a href="#" (click)="logout(); $event.preventDefault()">Déconnexion</a>
+    } @else {
+    <a routerLink="/login">Connexion</a>
+    }
+  </nav>
+</header>
+
+<main class="page">
+  <router-outlet />
+</main>
