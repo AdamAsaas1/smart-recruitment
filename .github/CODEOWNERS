@@ -1,11 +1,11 @@
 # Chaque dossier a un responsable : GitHub le demande automatiquement en relecteur.
 # Remplacez <pseudo-...> par les pseudos GitHub de l'equipe puis enlevez les # devant les lignes.
 # *                                  <pseudo-chef>
-# /infrastructure/                   <pseudo-chef>
-# /services/auth-service/            <pseudo-chef>
-# /services/recruiter-service/       <pseudo-membre2>
-# /services/job-offer-service/       <pseudo-membre2>
-# /services/candidate-service/       <pseudo-membre3>
-# /services/application-service/     <pseudo-membre3>
-# /services/interview-service/       <pseudo-membre4>
-# /services/notification-service/    <pseudo-membre4>
+# /eureka-server/ /config-server/ /api-gateway/   <pseudo-chef>
+# /auth-service/            <pseudo-chef>
+# /recruiter-service/       <pseudo-membre2>
+# /job-offer-service/       <pseudo-membre2>
+# /candidate-service/       <pseudo-membre3>
+# /application-service/     <pseudo-membre3>
+# /interview-service/       <pseudo-membre4>
+# /notification-service/    <pseudo-membre4>

@@ -7,18 +7,37 @@ Encadrant : Pr. BAKKALI YEDRI Othman
 
 ---
 
+## Avancement
+
+| Partie | État | Responsable |
+|---|---|---|
+| Cahier des charges, UML, planification ([docs/rapport](docs/rapport)) | ✅ Fait | Toute l'équipe |
+| `eureka-server` : annuaire des services | ✅ Fait | Adam ASAAS |
+| `config-server` : configuration centralisée | ✅ Fait | Adam ASAAS |
+| `api-gateway` : point d'entrée unique, route `/api/auth/**` | ✅ Fait | Adam ASAAS |
+| `auth-service` : inscription (mot de passe haché BCrypt) | ✅ Fait | Adam ASAAS |
+| `auth-service` : connexion et jeton **JWT** | ✅ Fait | Adam ASAAS |
+| Gateway : vérification du JWT (`X-User-Id`, `X-User-Role`) | ⏳ En cours | Adam ASAAS |
+| `recruiter-service`, `job-offer-service` | 🔜 À faire | Adam BIBILOU |
+| `candidate-service`, `application-service` (OpenFeign + Resilience4J) | 🔜 À faire | Chafiq MOUYAH |
+| `interview-service`, `notification-service` (RabbitMQ) | 🔜 À faire | Nizar BELKHADIRE |
+| Frontend Angular | 🔜 À faire | Toute l'équipe |
+| Docker Compose, tests, Postman | 🔜 À faire | Toute l'équipe |
+
+L'historique Git montre qui a fait quoi : chaque fonctionnalité arrive par une branche `feature/...` et une Pull Request relue.
+
 ## Architecture
 
 ```mermaid
 flowchart LR
     UI[Angular :4200] -->|HTTP + JWT| GW[API Gateway :8080]
     GW --> AUTH[auth-service :8081]
-    GW --> REC[recruiter-service :8082]
-    GW --> JOB[job-offer-service :8083]
-    GW --> CAN[candidate-service :8084]
-    GW --> APP[application-service :8085]
-    GW --> INT[interview-service :8086]
-    GW --> NOT[notification-service :8087]
+    GW -.-> REC[recruiter-service :8082]
+    GW -.-> JOB[job-offer-service :8083]
+    GW -.-> CAN[candidate-service :8084]
+    GW -.-> APP[application-service :8085]
+    GW -.-> INT[interview-service :8086]
+    GW -.-> NOT[notification-service :8087]
 
     APP -. OpenFeign + Resilience4J .-> JOB
     APP -. OpenFeign + Resilience4J .-> CAN
@@ -28,105 +47,141 @@ flowchart LR
 
     EUREKA[Eureka :8761] --- GW
     CONFIG[Config Server :8888] --- GW
+    AUTH --- DB1[(auth_db)]
 ```
 
-Chaque microservice possède **sa propre base PostgreSQL** et s'enregistre dans **Eureka**. Sa configuration est servie par le **Config Server** (dossier `config-repo/`). Le front passe **uniquement par la Gateway**.
+Flèches pleines vers les services : déjà en place. Pointillés : à venir.
 
-Diagramme détaillé : [docs/architecture/architecture.md](docs/architecture/architecture.md)
+- Chaque microservice a **sa propre base PostgreSQL** et s'enregistre dans **Eureka**.
+- Ce qui est **commun à tous** (adresse d'Eureka, clé et durée du JWT) est servi par le **Config Server**, depuis `config-server/src/main/resources/config/application.yml`.
+- Le front passe **uniquement par la Gateway**, qui trouve les services par leur nom Eureka (`lb://AUTH-SERVICE`).
 
-## Stack technique
-
-| Couche | Technologies |
-|---|---|
-| Frontend | Angular (composants, routing, guards, formulaires réactifs) |
-| Backend | Java 21, Spring Boot 3.5, Spring Data JPA, Validation |
-| Spring Cloud | Gateway, Eureka, Config Server, OpenFeign, Resilience4J |
-| Messagerie | RabbitMQ (exchange `recruitment.events`) |
-| Sécurité | Spring Security + JWT (rôles CANDIDATE, RECRUITER, ADMIN) |
-| Données | PostgreSQL 16 (une base par microservice) |
-| Qualité | JUnit 5, Swagger / OpenAPI, Postman, GitHub Actions (CI) |
-| Déploiement | Docker, Docker Compose |
+Diagramme détaillé : [docs/architecture/architecture.md](docs/architecture/architecture.md) · Diagrammes UML : [docs/uml](docs/uml)
 
 ## Structure du dépôt
 
 ```
 smart-recruitment/
-├── infrastructure/        discovery-server, config-server, api-gateway
-├── services/              les 7 microservices métier
-├── frontend/              application Angular
-├── config-repo/           configuration centralisée (lue par le Config Server)
-├── docker/                scripts d'initialisation (bases PostgreSQL)
-├── docs/                  cahier des charges, UML, contrats d'API, planning, rapport
-├── scripts/               démarrage local
-├── .github/               CI, modèles de Pull Request et d'issues
-├── docker-compose.yml
-└── pom.xml                POM parent (versions communes)
+├── eureka-server/      annuaire des services (port 8761)
+├── config-server/      configuration centralisée (port 8888)
+│   └── src/main/resources/config/application.yml   ← config commune (Eureka, JWT)
+├── api-gateway/        point d'entrée unique et routes (port 8080)
+├── auth-service/       comptes, inscription, connexion, JWT (port 8081)
+│   └── src/main/java/com/smartrecruitment/auth/
+│       ├── controller/   AuthController          (les URL /api/auth/...)
+│       ├── service/      AuthService, JwtService (la logique)
+│       ├── repository/   UserRepository          (accès à la base)
+│       ├── entity/       User, Role              (la table users)
+│       ├── dto/          RegisterRequest, LoginRequest, LoginResponse, UserResponse
+│       └── config/       PasswordConfig          (BCrypt)
+├── frontend/           application Angular (à venir)
+├── docs/               cahier des charges, UML, contrats d'API, planning, rapport
+├── .github/            CI GitHub Actions, modèles de Pull Request et d'issues
+└── pom.xml             POM parent : Spring Boot 3.5, Spring Cloud 2025.0, Java 21
 ```
+
+Les nouveaux services (par exemple `job-offer-service/`) s'ajoutent **à la racine**, au même niveau qu'`auth-service`, et dans la liste `<modules>` du `pom.xml` parent.
 
 ## Services et ports
 
-| Service | Port | Base | Responsable |
-|---|---|---|---|
-| discovery-server (Eureka) | 8761 | – | Chef de projet |
-| config-server | 8888 | – | Chef de projet |
-| api-gateway | 8080 | – | Chef de projet |
-| auth-service | 8081 | `auth_db` | Chef de projet |
-| recruiter-service | 8082 | `recruiter_db` | Adam |
-| job-offer-service | 8083 | `joboffer_db` | Adam |
-| candidate-service | 8084 | `candidate_db` | Chafiq |
-| application-service | 8085 | `application_db` | Chafiq |
-| interview-service | 8086 | `interview_db` | Nizar |
-| notification-service | 8087 | `notification_db` | Nizar |
-| PostgreSQL | 5433 | – | – |
-| RabbitMQ | 5672 / 15672 | – | – |
-| Angular | 4200 | – | Toute l'équipe |
+| Service | Port | Base | Nom Eureka | État |
+|---|---|---|---|---|
+| eureka-server | 8761 | – | – | ✅ |
+| config-server | 8888 | – | – | ✅ |
+| api-gateway | 8080 | – | `API-GATEWAY` | ✅ |
+| auth-service | 8081 | `auth_db` | `AUTH-SERVICE` | ✅ |
+| recruiter-service | 8082 | `recruiter_db` | `RECRUITER-SERVICE` | 🔜 |
+| job-offer-service | 8083 | `joboffer_db` | `JOB-OFFER-SERVICE` | 🔜 |
+| candidate-service | 8084 | `candidate_db` | `CANDIDATE-SERVICE` | 🔜 |
+| application-service | 8085 | `application_db` | `APPLICATION-SERVICE` | 🔜 |
+| interview-service | 8086 | `interview_db` | `INTERVIEW-SERVICE` | 🔜 |
+| notification-service | 8087 | `notification_db` | `NOTIFICATION-SERVICE` | 🔜 |
+| PostgreSQL (Docker) | 5433 | – | – | ✅ |
+| RabbitMQ | 5672 / 15672 | – | – | 🔜 |
+| Angular | 4200 | – | – | 🔜 |
 
-## Démarrage
+## Démarrer le projet en local
 
 ### Prérequis
-- Java 21, Docker Desktop, Git, Node.js 20+ (pour Angular)
-- Maven n'est pas nécessaire : le projet utilise le wrapper `mvnw`
+- Java 21, Docker Desktop, Git (IntelliJ IDEA conseillé)
+- Maven n'est pas obligatoire : le projet contient le wrapper `mvnw`
 
-### Option 1 : tout dans Docker
+### 1. La base de données (une seule fois)
 ```bash
-./mvnw clean package -DskipTests
-docker compose up -d --build
+docker run -d --name auth-db -e POSTGRES_DB=auth_db -e POSTGRES_USER=smart -e POSTGRES_PASSWORD=smart -p 5433:5432 postgres:16-alpine
+```
+Les fois suivantes : `docker start auth-db`
+
+### 2. Les applications, dans cet ordre
+1. `EurekaServerApplication`
+2. `ConfigServerApplication`
+3. `ApiGatewayApplication`
+4. `AuthServiceApplication`
+
+Dans IntelliJ : bouton ▶ à côté de la méthode `main` de chaque classe.
+Ou en ligne de commande, une fenêtre par application :
+```bash
+./mvnw -pl eureka-server spring-boot:run
+./mvnw -pl config-server spring-boot:run
+./mvnw -pl api-gateway spring-boot:run
+./mvnw -pl auth-service spring-boot:run
 ```
 
-### Option 2 : développement local (recommandé pour coder)
+### 3. Vérifier
+- Eureka : http://localhost:8761 (on doit voir `API-GATEWAY` et `AUTH-SERVICE`)
+- Config Server : http://localhost:8888/auth-service/default (on doit voir `jwt.secret` et `jwt.expiration`)
+
+Juste après le démarrage, la Gateway peut répondre `503` pendant environ 30 secondes : c'est le temps qu'elle récupère la liste des services auprès d'Eureka.
+
+## Tester l'API (via la Gateway)
+
+**Inscription** : `POST http://localhost:8080/api/auth/register`
+```json
+{ "email": "candidat@mail.com", "password": "secret123", "role": "CANDIDATE" }
+```
+- `201 Created` : `{ "id": 3, "email": "candidat@mail.com", "role": "CANDIDATE" }`
+- `409 Conflict` si l'email est déjà utilisé
+
+**Connexion** : `POST http://localhost:8080/api/auth/login`
+```json
+{ "email": "candidat@mail.com", "password": "secret123" }
+```
+- `200 OK` : `{ "token": "eyJhbGciOiJIUzUxMiJ9...", "userId": 3, "role": "CANDIDATE", "expiresIn": 3600 }`
+- `401 Unauthorized` si l'email ou le mot de passe est faux (même message dans les deux cas, pour ne pas révéler quels emails existent)
+
+Avec PowerShell :
 ```powershell
-.\scripts\demarrer-local.ps1
-```
-Ce script lance PostgreSQL et RabbitMQ dans Docker, puis chaque service dans sa propre fenêtre, dans le bon ordre : Eureka, Config, Gateway, puis les services.
-
-Pour lancer un seul service :
-```bash
-docker compose up -d postgres rabbitmq
-./mvnw -pl infrastructure/discovery-server spring-boot:run
-./mvnw -pl infrastructure/config-server spring-boot:run
-./mvnw -pl services/job-offer-service spring-boot:run
+Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/auth/login -ContentType "application/json" -Body '{"email":"candidat@mail.com","password":"secret123"}'
 ```
 
-### Vérifier
-- Eureka : http://localhost:8761
-- Gateway : http://localhost:8080
-- Swagger d'un service : http://localhost:808X/swagger-ui.html
-- RabbitMQ : http://localhost:15672 (guest / guest)
+**Contenu du jeton** (signé en HS512 avec la clé du Config Server, valable 1 heure) :
+```json
+{ "sub": "3", "email": "candidat@mail.com", "role": "CANDIDATE", "iat": 1797874169, "exp": 1797877769 }
+```
+
+## Sécurité : choix faits
+
+- Les mots de passe sont **hachés avec BCrypt** : ils ne sont jamais stockés ni renvoyés en clair.
+- Le jeton JWT ne contient **aucun mot de passe** : son contenu est lisible par tous, mais il ne peut pas être modifié sans la clé secrète.
+- La clé secrète et la durée du jeton sont **au même endroit** (Config Server), pour qu'auth-service (qui fabrique le jeton) et la Gateway (qui le vérifiera) utilisent la même clé.
+- La clé est en clair dans le fichier de configuration parce que c'est un projet d'école. En production, elle serait dans une variable d'environnement.
 
 ## Documentation de l'équipe
 
 | Document | Contenu |
 |---|---|
-| [docs/EQUIPE.md](docs/EQUIPE.md) | Rôles, responsabilités, matrice RACI, rituels |
+| [docs/rapport](docs/rapport) | Cahier des charges, conception et planification (PDF) |
+| [docs/uml](docs/uml) | Cas d'utilisation, classes, séquences, architecture, Gantt |
 | [docs/CONTRATS-API.md](docs/CONTRATS-API.md) | Endpoints, DTO, événements RabbitMQ, sécurité : **à respecter par tous** |
-| [docs/PLANNING.md](docs/PLANNING.md) | Planning sur 3 semaines et jalons |
+| [docs/EQUIPE.md](docs/EQUIPE.md) | Rôles, responsabilités, matrice RACI |
+| [docs/PLANNING.md](docs/PLANNING.md) | Planning et jalons |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Branches Git, commits, Pull Requests, conventions de code |
 
 ## Équipe
 
 | Membre | Rôle | Périmètre |
 |---|---|---|
-| Adam ASAAS | Chef de projet, architecte | Infrastructure, auth-service, sécurité, Docker |
-| Adam | Développeur | recruiter-service, job-offer-service |
-| Chafiq | Développeur | candidate-service, application-service |
-| Nizar | Développeur | interview-service, notification-service |
+| Adam ASAAS | Chef de projet, architecte | Infrastructure Spring Cloud, auth-service, sécurité JWT, Docker |
+| Adam BIBILOU | Développeur | recruiter-service, job-offer-service |
+| Chafiq MOUYAH | Développeur | candidate-service, application-service |
+| Nizar BELKHADIRE | Développeur | interview-service, notification-service |
