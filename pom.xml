@@ -19,6 +19,7 @@
         <module>config-server</module>
         <module>api-gateway</module>
         <module>auth-service</module>
+        <module>application-service</module>
     </modules>
 
     <properties>
