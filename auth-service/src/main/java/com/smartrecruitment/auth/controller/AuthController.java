@@ -27,4 +27,9 @@ public class AuthController {
     public LoginResponse login(@RequestBody LoginRequest request) {
         return authService.login(request);
     }
+    @GetMapping("/me")
+    public UserResponse me(@RequestHeader("X-User-Id") Long userId) {
+        return authService.me(userId);
+    }
+
 }
