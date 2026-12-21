@@ -1,0 +1,21 @@
+sequenceDiagram
+    autonumber
+    actor U as Utilisateur
+    participant F as Angular
+    participant G as API Gateway
+    participant A as auth-service
+    participant S as Service métier
+    U->>F: saisit e-mail et mot de passe
+    F->>G: POST /api/auth/login
+    G->>A: transmet (route publique)
+    A->>A: vérifie le mot de passe (BCrypt)
+    alt identifiants corrects
+        A-->>F: 200 { token, userId, role }
+        F->>F: stocke le jeton
+        F->>G: GET /api/... + Authorization: Bearer jeton
+        G->>G: vérifie la signature et l'expiration
+        G->>S: requête + X-User-Id, X-User-Role
+        S-->>F: 200 données
+    else identifiants incorrects
+        A-->>F: 401 Unauthorized
+    end
