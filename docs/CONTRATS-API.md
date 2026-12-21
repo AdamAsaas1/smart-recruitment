@@ -12,7 +12,7 @@
 - Les identifiants sont de type `Long`
 - Codes HTTP : `200` lecture, `201` création, `204` suppression, `400` validation, `401` non connecté, `403` interdit, `404` introuvable, `503` service dépendant indisponible
 
-### Format d'erreur (commun à tous les services, déjà codé dans `exception/`)
+### Format d'erreur (objectif commun à tous les services)
 ```json
 {
   "timestamp": "2026-12-20T14:30:00Z",
@@ -169,4 +169,4 @@ public record NotificationDto(Long id, Long userId, String title, String message
 | application-service | candidate-service | `GET /api/candidates/{id}` | Circuit breaker `candidateService` et fallback |
 | interview-service | application-service | `GET /api/applications/{id}` | Fallback |
 
-Les réglages Resilience4J sont dans `config-repo/application-service.yml`.
+Les réglages Resilience4J sont dans `application-service/src/main/resources/application.yml`.
