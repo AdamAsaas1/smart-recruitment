@@ -2,3 +2,7 @@ eureka:
   client:
     service-url:
       defaultZone: http://localhost:8761/eureka/
+
+jwt:
+  secret: smartrecruitment-cle-secrete-tres-longue-pour-signer-les-tokens-2026
+  expiration: 3600

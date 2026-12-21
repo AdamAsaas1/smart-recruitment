@@ -8,16 +8,20 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+import com.smartrecruitment.auth.dto.LoginRequest;
+import com.smartrecruitment.auth.dto.LoginResponse;
 
 @Service
 public class AuthService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
 
-    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
     }
 
     public UserResponse register(RegisterRequest request) {
@@ -36,5 +40,21 @@ public class AuthService {
 
         // 4. répondre sans le mot de passe
         return new UserResponse(saved.getId(), saved.getEmail(), saved.getRole());
+    }
+    public LoginResponse login(LoginRequest request) {
+        // 1. chercher l'utilisateur par son email
+        User user = userRepository.findByEmail(request.email())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Email ou mot de passe incorrect"));
+
+        // 2. vérifier le mot de passe
+        if (!passwordEncoder.matches(request.password(), user.getPassword())) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Email ou mot de passe incorrect");
+        }
+
+        // 3. fabriquer le token
+        String token = jwtService.generateToken(user);
+
+        // 4. répondre avec le token
+        return new LoginResponse(token, user.getId(), user.getRole(), jwtService.getExpiration());
     }
 }
