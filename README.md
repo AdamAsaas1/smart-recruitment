@@ -17,7 +17,7 @@ Encadrant : Pr. BAKKALI YEDRI Othman
 | `api-gateway` : point d'entrée unique, route `/api/auth/**` | ✅ Fait | Adam ASAAS |
 | `auth-service` : inscription (mot de passe haché BCrypt) | ✅ Fait | Adam ASAAS |
 | `auth-service` : connexion et jeton **JWT** | ✅ Fait | Adam ASAAS |
-| Gateway : vérification du JWT (`X-User-Id`, `X-User-Role`) | ⏳ En cours | Adam ASAAS |
+| Gateway : vérification du JWT (`X-User-Id`, `X-User-Role`) + route protégée `GET /api/auth/me` | ✅ Fait | Adam ASAAS |
 | `recruiter-service`, `job-offer-service` | 🔜 À faire | Adam BIBILOU |
 | `candidate-service`, `application-service` (OpenFeign + Resilience4J) | 🔜 À faire | Chafiq MOUYAH |
 | `interview-service`, `notification-service` (RabbitMQ) | 🔜 À faire | Nizar BELKHADIRE |

@@ -51,10 +51,17 @@ public class AuthService {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Email ou mot de passe incorrect");
         }
 
+
         // 3. fabriquer le token
         String token = jwtService.generateToken(user);
 
         // 4. répondre avec le token
         return new LoginResponse(token, user.getId(), user.getRole(), jwtService.getExpiration());
     }
+    public UserResponse me(Long userId) {
+        User user = userRepository.findById(userId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
+        return new UserResponse(user.getId(), user.getEmail(), user.getRole());
+    }
 }
+
