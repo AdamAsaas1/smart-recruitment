@@ -9,6 +9,12 @@ export interface LoginResponse {
   expiresIn: number;
 }
 
+export interface UserResponse {
+  id: number;
+  email: string;
+  role: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
 
@@ -18,6 +24,10 @@ export class AuthService {
     return this.http.post<LoginResponse>('/api/auth/login', { email, password }).pipe(
       tap(response => localStorage.setItem('token', response.token))
     );
+  }
+
+  me(): Observable<UserResponse> {
+    return this.http.get<UserResponse>('/api/auth/me');
   }
 
   logout(): void {
