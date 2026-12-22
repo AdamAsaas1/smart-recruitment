@@ -23,7 +23,8 @@ Encadrant : Pr. BAKKALI YEDRI Othman
 | `interview-service`, `notification-service` (RabbitMQ) | 🔜 À faire | Nizar BELKHADIRE |
 | Angular : connexion (formulaire réactif), intercepteur JWT, guard, page « Mon compte » | ✅ Fait | Adam ASAAS |
 | Angular : pages des offres, candidatures, entretiens, notifications | 🔜 À faire | Toute l'équipe |
-| Docker Compose, tests, Postman | 🔜 À faire | Toute l'équipe |
+| Docker Compose : un `Dockerfile` par service + `docker-compose.yml` (Eureka, Config, Gateway, auth-service, PostgreSQL) | ✅ Fait | Adam ASAAS |
+| Docker Compose : ajout des autres services et de RabbitMQ, tests, Postman | 🔜 À faire | Toute l'équipe |
 
 L'historique Git montre qui a fait quoi : chaque fonctionnalité arrive par une branche `feature/...` et une Pull Request relue.
 
@@ -79,10 +80,13 @@ smart-recruitment/
 │   └── smart-recruitment-ui/   application Angular 22 (port 4200)
 ├── docs/               cahier des charges, UML, contrats d'API, planning, rapport
 ├── .github/            CI GitHub Actions, modèles de Pull Request et d'issues
+├── docker-compose.yml  lance tout le back-end dans Docker (voir plus bas)
 └── pom.xml             POM parent : Spring Boot 3.5, Spring Cloud 2025.0, Java 21
 ```
 
-Les nouveaux services (par exemple `job-offer-service/`) s'ajoutent **à la racine**, au même niveau qu'`auth-service`, et dans la liste `<modules>` du `pom.xml` parent.
+Chaque service a aussi son `Dockerfile` (image Java 21 qui lance le `.jar` du service).
+
+Les nouveaux services (par exemple `job-offer-service/`) s'ajoutent **à la racine**, au même niveau qu'`auth-service`, et dans la liste `<modules>` du `pom.xml` parent. Pour Docker, chaque nouveau service ajoute aussi son `Dockerfile` (copier celui d'`auth-service` en changeant le port) et son bloc dans `docker-compose.yml` (modèle : le bloc `auth-service`, avec sa propre base).
 
 ## Services et ports
 
@@ -101,6 +105,31 @@ Les nouveaux services (par exemple `job-offer-service/`) s'ajoutent **à la raci
 | PostgreSQL (Docker) | 5433 | – | – | ✅ |
 | RabbitMQ | 5672 / 15672 | – | – | 🔜 |
 | Angular | 4200 | – | – | ✅ |
+
+## Démarrer avec Docker (le plus simple)
+
+Tout le back-end (Eureka, Config Server, Gateway, auth-service et sa base PostgreSQL) démarre avec une seule commande.
+
+```bash
+./mvnw package -DskipTests     # construit les .jar (Windows : .\mvnw.cmd package -DskipTests)
+docker compose up -d --build   # construit les images et lance les conteneurs en arrière-plan
+```
+
+- La Gateway répond sur http://localhost:8080 et Eureka sur http://localhost:8761, comme en local.
+- Les conteneurs démarrent dans le bon ordre : la Gateway et auth-service attendent qu'Eureka, le Config Server et la base soient prêts (`healthcheck` + `depends_on`).
+- Dans Docker, `localhost` désigne le conteneur lui-même. Les services se trouvent donc par leur **nom** (`eureka-server`, `config-server`, `auth-db`) :
+  - le profil Spring `docker` charge `config-server/src/main/resources/config/application-docker.yml` (adresse d'Eureka, inscription par adresse IP) ;
+  - les variables d'environnement du `docker-compose.yml` remplacent l'adresse du Config Server et celle de la base.
+- La base de Docker est **différente** de la base locale (`auth-db` sur le port 5433) : il faut créer un compte avec `/api/auth/register`. Ses données sont gardées dans le volume `auth-data`.
+
+Commandes utiles :
+```bash
+docker compose ps                     # état des conteneurs
+docker compose logs -f auth-service   # suivre les logs d'un service
+docker compose down                   # tout arrêter (les données restent)
+```
+
+Le port 8080 doit être libre (par exemple, arrêter un conteneur Jenkins avant).
 
 ## Démarrer le projet en local
 
