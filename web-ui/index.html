@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartRecruitment — Plateforme RH & Recrutement</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="brand">
+        <span class="logo">SR</span>
+        <div>
+            <h1>SmartRecruitment</h1>
+            <p>Microservices · GraphQL · RabbitMQ · Spring Batch · Keycloak</p>
+        </div>
+    </div>
+    <nav class="tabs">
+        <button class="tab active" data-tab="jobs">Offres (GraphQL)</button>
+        <button class="tab" data-tab="candidate">Espace Candidat</button>
+        <button class="tab" data-tab="recruiter">Espace Recruteur</button>
+        <button class="tab" data-tab="notifications">Notifications <span id="notif-badge" class="badge">0</span></button>
+    </nav>
+</header>
+
+<main class="container">
+    <!-- TAB: JOBS (GRAPHQL SEARCH) -->
+    <section id="tab-jobs" class="panel active">
+        <div class="card">
+            <h2>Recherche avancée d'offres (GraphQL)</h2>
+            <div class="filters">
+                <input id="filter-keyword" type="text" placeholder="Mot-clé (ex: Java, GraphQL, React...)">
+                <input id="filter-location" type="text" placeholder="Ville (ex: Casablanca, Rabat)">
+                <select id="filter-contract">
+                    <option value="">Tous contrats</option>
+                    <option value="CDI">CDI</option>
+                    <option value="CDD">CDD</option>
+                    <option value="FREELANCE">Freelance</option>
+                    <option value="INTERNSHIP">Stage</option>
+                </select>
+                <select id="filter-remote">
+                    <option value="">Tous modes</option>
+                    <option value="REMOTE">Remote</option>
+                    <option value="HYBRID">Hybride</option>
+                    <option value="ONSITE">Présentiel</option>
+                </select>
+                <input id="filter-salary" type="number" placeholder="Salaire min (MAD)">
+                <button class="btn primary" onclick="searchJobsGraphQL()">Rechercher</button>
+            </div>
+        </div>
+        <div id="jobs-list" class="grid"></div>
+    </section>
+
+    <!-- TAB: CANDIDATE -->
+    <section id="tab-candidate" class="panel">
+        <div class="grid-2">
+            <div class="card">
+                <h2>Profil Candidat & Dépôt de CV</h2>
+                <form id="candidate-form" class="form">
+                    <input id="cand-first" type="text" placeholder="Prénom" required>
+                    <input id="cand-last" type="text" placeholder="Nom" required>
+                    <input id="cand-email" type="email" placeholder="Email" required>
+                    <input id="cand-title" type="text" placeholder="Titre (ex: Ingénieur Spring Boot)">
+                    <input id="cand-location" type="text" placeholder="Ville">
+                    <input id="cand-skills" type="text" placeholder="Compétences (séparées par virgules)">
+                    <button type="submit" class="btn primary">Enregistrer le profil</button>
+                </form>
+                <div class="divider"></div>
+                <div class="form-inline">
+                    <input id="cv-candidate-id" type="number" placeholder="ID Candidat" value="1">
+                    <input id="cv-file" type="file" accept=".pdf,.doc,.docx">
+                    <button class="btn secondary" onclick="uploadCv()">Déposer CV</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Suivi de mes candidatures & entretiens</h2>
+                <div class="form-inline">
+                    <input id="track-candidate-id" type="number" placeholder="ID Candidat" value="1">
+                    <button class="btn primary" onclick="loadCandidateTracking()">Actualiser</button>
+                </div>
+                <h3>Candidatures</h3>
+                <div id="candidate-apps" class="list"></div>
+                <h3>Entretiens planifiés</h3>
+                <div id="candidate-interviews" class="list"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- TAB: RECRUITER -->
+    <section id="tab-recruiter" class="panel">
+        <div class="card">
+            <div class="row-between">
+                <h2>Tableau de bord Recruteur</h2>
+                <div>
+                    <button class="btn secondary" onclick="loadRecruiterDashboard()">Actualiser KPIs</button>
+                    <button class="btn warning" onclick="triggerExpirationBatch()">Exécuter Batch Expiration</button>
+                </div>
+            </div>
+            <div id="dashboard-kpis" class="kpis"></div>
+        </div>
+
+        <div class="grid-2">
+            <div class="card">
+                <h2>Publier une offre d'emploi</h2>
+                <form id="job-form" class="form">
+                    <input id="job-title" type="text" placeholder="Intitulé du poste" required>
+                    <textarea id="job-desc" placeholder="Description du poste" rows="3" required></textarea>
+                    <input id="job-company" type="text" placeholder="Nom de l'entreprise" value="TechNova Maroc">
+                    <input id="job-location" type="text" placeholder="Localisation" value="Casablanca">
+                    <div class="form-inline">
+                        <select id="job-contract">
+                            <option value="CDI">CDI</option>
+                            <option value="CDD">CDD</option>
+                            <option value="FREELANCE">Freelance</option>
+                            <option value="INTERNSHIP">Stage</option>
+                        </select>
+                        <select id="job-remote">
+                            <option value="HYBRID">Hybride</option>
+                            <option value="REMOTE">Remote</option>
+                            <option value="ONSITE">Présentiel</option>
+                        </select>
+                    </div>
+                    <div class="form-inline">
+                        <input id="job-sal-min" type="number" placeholder="Salaire min" value="15000">
+                        <input id="job-sal-max" type="number" placeholder="Salaire max" value="24000">
+                    </div>
+                    <input id="job-skills" type="text" placeholder="Compétences (ex: Java, Spring Boot, RabbitMQ)">
+                    <button type="submit" class="btn primary">Publier l'offre</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <h2>Candidatures reçues & Planification d'entretien</h2>
+                <div id="recruiter-apps" class="list"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- TAB: NOTIFICATIONS -->
+    <section id="tab-notifications" class="panel">
+        <div class="card">
+            <div class="row-between">
+                <h2>Centre de Notifications (RabbitMQ)</h2>
+                <button class="btn primary" onclick="loadNotifications()">Actualiser</button>
+            </div>
+            <div id="notifications-list" class="list"></div>
+        </div>
+    </section>
+</main>
+
+<div id="toast" class="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>

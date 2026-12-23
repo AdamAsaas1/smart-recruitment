@@ -1,0 +1,84 @@
+enum ContractType {
+    CDI
+    CDD
+    FREELANCE
+    INTERNSHIP
+}
+
+enum RemoteMode {
+    ONSITE
+    HYBRID
+    REMOTE
+}
+
+enum JobOfferStatus {
+    DRAFT
+    PUBLISHED
+    EXPIRED
+    CLOSED
+}
+
+input JobOfferFilter {
+    keyword: String
+    location: String
+    contractType: ContractType
+    remoteMode: RemoteMode
+    minSalary: Int
+    skill: String
+    companyId: ID
+    status: JobOfferStatus
+}
+
+input JobOfferInput {
+    title: String!
+    description: String!
+    companyId: ID!
+    companyName: String
+    recruiterId: ID
+    location: String
+    contractType: ContractType
+    remoteMode: RemoteMode
+    salaryMin: Int
+    salaryMax: Int
+    requiredSkills: [String!]
+    expiresAt: String
+    publishImmediately: Boolean
+}
+
+type JobOffer {
+    id: ID!
+    title: String!
+    description: String!
+    companyId: ID!
+    companyName: String
+    recruiterId: ID
+    location: String
+    contractType: ContractType
+    remoteMode: RemoteMode
+    salaryMin: Int
+    salaryMax: Int
+    requiredSkills: [String!]!
+    status: JobOfferStatus!
+    publishedAt: String
+    expiresAt: String
+    createdAt: String
+}
+
+type JobOfferPage {
+    content: [JobOffer!]!
+    totalElements: Int!
+    totalPages: Int!
+    page: Int!
+    size: Int!
+}
+
+type Query {
+    searchJobOffers(filter: JobOfferFilter, page: Int = 0, size: Int = 10): JobOfferPage!
+    jobOfferById(id: ID!): JobOffer
+}
+
+type Mutation {
+    createJobOffer(input: JobOfferInput!): JobOffer!
+    publishJobOffer(id: ID!): JobOffer!
+    closeJobOffer(id: ID!): JobOffer!
+}
