@@ -19,3 +19,7 @@ spring:
               uri: lb://CANDIDATE-SERVICE
               predicates:
                 - Path=/api/candidates/**
+            - id: application-service
+              uri: lb://APPLICATION-SERVICE
+              predicates:
+                - Path=/api/applications/**
