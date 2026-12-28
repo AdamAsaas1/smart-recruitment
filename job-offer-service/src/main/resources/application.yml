@@ -4,10 +4,12 @@ server:
 spring:
   application:
     name: job-offer-service
+  config:
+    import: "optional:configserver:http://localhost:8888"
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/job_offer_db}
-    username: ${SPRING_DATASOURCE_USERNAME:postgres}
-    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+    url: jdbc:postgresql://localhost:5433/job_offer_db
+    username: smart
+    password: smart
   jpa:
     hibernate:
       ddl-auto: update
@@ -22,14 +24,9 @@ spring:
   graphql:
     graphiql:
       enabled: true
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/smart-recruitment}
 
 app:
   security:
-    enabled: ${APP_SECURITY_ENABLED:false}
+    enabled: false
   batch:
     expire-cron: "0 0 2 * * *"
