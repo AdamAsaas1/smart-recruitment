@@ -24,7 +24,8 @@ Encadrant : Pr. BAKKALI YEDRI Othman
 | Angular : connexion (formulaire réactif), intercepteur JWT, guard, page « Mon compte » | ✅ Fait | Adam ASAAS |
 | Angular : pages des offres, candidatures, entretiens, notifications | 🔜 À faire | Toute l'équipe |
 | Docker Compose : un `Dockerfile` par service + `docker-compose.yml` (Eureka, Config, Gateway, auth-service, PostgreSQL) | ✅ Fait | Adam ASAAS |
-| Docker Compose : ajout des autres services et de RabbitMQ, tests, Postman | 🔜 À faire | Toute l'équipe |
+| Docker Compose : 6 services métier, RabbitMQ et une base par service | ✅ Fait | Adam ASAAS |
+| Collection Postman | 🔜 À faire | Toute l'équipe |
 
 L'historique Git montre qui a fait quoi : chaque fonctionnalité arrive par une branche `feature/...` et une Pull Request relue.
 
@@ -34,12 +35,12 @@ L'historique Git montre qui a fait quoi : chaque fonctionnalité arrive par une 
 flowchart LR
     UI[Angular :4200] -->|HTTP + JWT| GW[API Gateway :8080]
     GW --> AUTH[auth-service :8081]
-    GW -.-> REC[recruiter-service :8082]
-    GW -.-> JOB[job-offer-service :8083]
-    GW -.-> CAN[candidate-service :8084]
-    GW -.-> APP[application-service :8085]
-    GW -.-> INT[interview-service :8086]
-    GW -.-> NOT[notification-service :8087]
+    GW --> REC[recruiter-service :8082]
+    GW --> JOB[job-offer-service :8083]
+    GW --> CAN[candidate-service :8084]
+    GW --> APP[application-service :8085]
+    GW --> INT[interview-service :8086]
+    GW --> NOT[notification-service :8087]
 
     APP -. OpenFeign + Resilience4J .-> JOB
     APP -. OpenFeign + Resilience4J .-> CAN
@@ -96,19 +97,19 @@ Les nouveaux services (par exemple `job-offer-service/`) s'ajoutent **à la raci
 | config-server | 8888 | – | – | ✅ |
 | api-gateway | 8080 | – | `API-GATEWAY` | ✅ |
 | auth-service | 8081 | `auth_db` | `AUTH-SERVICE` | ✅ |
-| recruiter-service | 8082 | `recruiter_db` | `RECRUITER-SERVICE` | 🔜 |
-| job-offer-service | 8083 | `joboffer_db` | `JOB-OFFER-SERVICE` | 🔜 |
-| candidate-service | 8084 | `candidate_db` | `CANDIDATE-SERVICE` | 🔜 |
-| application-service | 8085 | `application_db` | `APPLICATION-SERVICE` | 🔜 |
-| interview-service | 8086 | `interview_db` | `INTERVIEW-SERVICE` | 🔜 |
-| notification-service | 8087 | `notification_db` | `NOTIFICATION-SERVICE` | 🔜 |
+| recruiter-service | 8082 | `recruiter_db` | `RECRUITER-SERVICE` | ✅ |
+| job-offer-service | 8083 | `job_offer_db` | `JOB-OFFER-SERVICE` | ✅ |
+| candidate-service | 8084 | `candidate_db` | `CANDIDATE-SERVICE` | ✅ |
+| application-service | 8085 | `application_db` | `APPLICATION-SERVICE` | ✅ |
+| interview-service | 8086 | `interview_db` | `INTERVIEW-SERVICE` | ✅ |
+| notification-service | 8087 | `notification_db` | `NOTIFICATION-SERVICE` | ✅ |
 | PostgreSQL (Docker) | 5433 | – | – | ✅ |
-| RabbitMQ | 5672 / 15672 | – | – | 🔜 |
+| RabbitMQ | 5672 / 15672 (interface web dans Docker Compose : 15673) | – | – | ✅ |
 | Angular | 4200 | – | – | ✅ |
 
 ## Démarrer avec Docker (le plus simple)
 
-Tout le back-end (Eureka, Config Server, Gateway, auth-service et sa base PostgreSQL) démarre avec une seule commande.
+Tout le back-end (Eureka, Config Server, Gateway, les 7 services, PostgreSQL et RabbitMQ) démarre avec une seule commande. Compter 1 à 2 minutes avant que tout soit visible dans Eureka.
 
 ```bash
 ./mvnw package -DskipTests     # construit les .jar (Windows : .\mvnw.cmd package -DskipTests)
@@ -120,7 +121,7 @@ docker compose up -d --build   # construit les images et lance les conteneurs en
 - Dans Docker, `localhost` désigne le conteneur lui-même. Les services se trouvent donc par leur **nom** (`eureka-server`, `config-server`, `auth-db`) :
   - le profil Spring `docker` charge `config-server/src/main/resources/config/application-docker.yml` (adresse d'Eureka, inscription par adresse IP) ;
   - les variables d'environnement du `docker-compose.yml` remplacent l'adresse du Config Server et celle de la base.
-- La base de Docker est **différente** de la base locale (`auth-db` sur le port 5433) : il faut créer un compte avec `/api/auth/register`. Ses données sont gardées dans le volume `auth-data`.
+- La base de Docker est **différente** de la base locale (`auth-db` sur le port 5433) : il faut créer un compte avec `/api/auth/register`. Les données sont gardées dans les volumes `auth-data` (comptes), `services-data` (services métier) et `cv-data` (CV).
 
 Commandes utiles :
 ```bash

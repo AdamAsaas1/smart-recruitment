@@ -20,7 +20,8 @@ import static org.assertj.core.api.Assertions.assertThat;
         "spring.jpa.hibernate.ddl-auto=create-drop",
         "spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect",
         "spring.rabbitmq.listener.simple.auto-startup=false",
-        "app.security.enabled=false"
+        "app.security.enabled=false",
+        "app.seed.enabled=false"
 })
 class NotificationServiceTest {
 
