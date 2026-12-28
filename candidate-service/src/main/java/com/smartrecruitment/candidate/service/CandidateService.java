@@ -61,6 +61,10 @@ public class CandidateService {
         return candidateMapper.toDto(candidate);
     }
 
+    public void requireOwner(Long id, Long userId, String role) {
+        ensureOwnerOrAdmin(findByIdOrThrow(id), userId, role);
+    }
+
     public CandidateDto getCandidateByUserId(Long userId) {
         return candidateRepository.findByUserId(userId)
                 .map(candidateMapper::toDto)
@@ -143,7 +147,7 @@ public class CandidateService {
             return;
         }
         if (userId == null || !candidate.getUserId().equals(userId)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Accès refusé : vous ne pouvez modifier que votre propre profil");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Accès refusé : ce profil n'est pas le vôtre");
         }
     }
 }

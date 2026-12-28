@@ -12,10 +12,13 @@ public class ExternalServiceClient {
 
     private final JobOfferClient jobOfferClient;
     private final CandidateClient candidateClient;
+    private final RecruiterClient recruiterClient;
 
-    public ExternalServiceClient(JobOfferClient jobOfferClient, CandidateClient candidateClient) {
+    public ExternalServiceClient(JobOfferClient jobOfferClient, CandidateClient candidateClient,
+                                 RecruiterClient recruiterClient) {
         this.jobOfferClient = jobOfferClient;
         this.candidateClient = candidateClient;
+        this.recruiterClient = recruiterClient;
     }
 
     @CircuitBreaker(name = "jobOfferService", fallbackMethod = "offerFallback")
@@ -36,6 +39,19 @@ public class ExternalServiceClient {
     @CircuitBreaker(name = "candidateService", fallbackMethod = "cvFileFallback")
     public ResponseEntity<byte[]> getCvFile(Long cvId) {
         return candidateClient.getCvFile(cvId);
+    }
+
+    @CircuitBreaker(name = "recruiterService", fallbackMethod = "recruiterFallback")
+    public RecruiterDto getRecruiter(Long userId) {
+        return recruiterClient.getMe(userId);
+    }
+
+    @SuppressWarnings("unused")
+    private RecruiterDto recruiterFallback(Long userId, Throwable throwable) {
+        if (throwable instanceof FeignException.NotFound) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Complétez d'abord votre profil recruteur");
+        }
+        throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Service des recruteurs indisponible, réessayez plus tard");
     }
 
     @SuppressWarnings("unused")

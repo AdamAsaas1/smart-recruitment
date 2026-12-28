@@ -5,6 +5,7 @@ import com.smartrecruitment.joboffer.entity.JobOffer;
 import com.smartrecruitment.joboffer.entity.JobOfferDailyReport;
 import com.smartrecruitment.joboffer.repository.JobOfferDailyReportRepository;
 import com.smartrecruitment.joboffer.service.JobOfferService;
+import com.smartrecruitment.joboffer.service.OfferAccess;
 import org.springframework.batch.core.Job;
 import org.springframework.batch.core.JobExecution;
 import org.springframework.batch.core.JobParametersBuilder;
@@ -20,17 +21,20 @@ import java.util.Map;
 public class JobOfferRestController {
 
     private final JobOfferService service;
+    private final OfferAccess access;
     private final JobLauncher jobLauncher;
     private final Job expireJobOffersJob;
     private final JobOfferDailyReportRepository reportRepository;
 
     public JobOfferRestController(
             JobOfferService service,
+            OfferAccess access,
             JobLauncher jobLauncher,
             Job expireJobOffersJob,
             JobOfferDailyReportRepository reportRepository
     ) {
         this.service = service;
+        this.access = access;
         this.jobLauncher = jobLauncher;
         this.expireJobOffersJob = expireJobOffersJob;
         this.reportRepository = reportRepository;
@@ -38,9 +42,8 @@ public class JobOfferRestController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public JobOffer create(@RequestHeader(RoleChecker.ROLE_HEADER) String role, @RequestBody JobOfferService.JobOfferInput input) {
-        RoleChecker.requireRecruiter(role);
-        return service.create(input);
+    public JobOffer create(@RequestHeader("X-User-Id") Long userId, @RequestHeader(RoleChecker.ROLE_HEADER) String role, @RequestBody JobOfferService.JobOfferInput input) {
+        return service.create(access.withOwner(userId, role, input));
     }
 
     @GetMapping
@@ -54,14 +57,14 @@ public class JobOfferRestController {
     }
 
     @PatchMapping("/{id}/publish")
-    public JobOffer publish(@RequestHeader(RoleChecker.ROLE_HEADER) String role, @PathVariable Long id) {
-        RoleChecker.requireRecruiter(role);
+    public JobOffer publish(@RequestHeader("X-User-Id") Long userId, @RequestHeader(RoleChecker.ROLE_HEADER) String role, @PathVariable Long id) {
+        access.requireOwner(userId, role, id);
         return service.publish(id);
     }
 
     @PatchMapping("/{id}/close")
-    public JobOffer close(@RequestHeader(RoleChecker.ROLE_HEADER) String role, @PathVariable Long id) {
-        RoleChecker.requireRecruiter(role);
+    public JobOffer close(@RequestHeader("X-User-Id") Long userId, @RequestHeader(RoleChecker.ROLE_HEADER) String role, @PathVariable Long id) {
+        access.requireOwner(userId, role, id);
         return service.close(id);
     }
 

@@ -5,6 +5,7 @@ import com.smartrecruitment.application.client.CvDto;
 import com.smartrecruitment.application.client.ExternalServiceClient;
 import com.smartrecruitment.application.client.OfferDto;
 import com.smartrecruitment.application.client.OfferStatus;
+import com.smartrecruitment.application.client.RecruiterDto;
 import com.smartrecruitment.application.dto.ApplicationDto;
 import com.smartrecruitment.application.dto.CreateApplicationRequest;
 import com.smartrecruitment.application.dto.UpdateApplicationStatusRequest;
@@ -105,7 +106,8 @@ public class ApplicationService {
                 .toList();
     }
 
-    public List<ApplicationDto> getByOfferId(Long offerId) {
+    public List<ApplicationDto> getByOfferId(Long offerId, Long userId, String role) {
+        requireOwnOffer(offerId, userId, role);
         return applicationRepository.findByOfferIdOrderByAppliedAtDesc(offerId)
                 .stream()
                 .map(applicationMapper::toDto)
@@ -125,21 +127,34 @@ public class ApplicationService {
         return externalServiceClient.getCvFile(application.getCvId());
     }
 
-    // un candidat ne lit que ses candidatures ; un recruteur lit celles qu'il reçoit
+    // un candidat ne lit que ses candidatures ; un recruteur, celles des offres de son entreprise
     private Application findReadable(Long id, Long userId, String role) {
         Application application = findByIdOrThrow(id);
-        if ("CANDIDATE".equalsIgnoreCase(role) && !application.getCandidateUserId().equals(userId)) {
+        if ("RECRUITER".equalsIgnoreCase(role)) {
+            requireOwnOffer(application.getOfferId(), userId, role);
+        } else if (!isAdmin(role) && !application.getCandidateUserId().equals(userId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Cette candidature ne vous appartient pas");
         }
         return application;
+    }
+
+    private void requireOwnOffer(Long offerId, Long userId, String role) {
+        if (isAdmin(role)) {
+            return;
+        }
+        RecruiterDto recruiter = externalServiceClient.getRecruiter(userId);
+        Long companyId = externalServiceClient.getOfferById(offerId).companyId();
+        if (recruiter.company() == null || !recruiter.company().id().equals(companyId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Cette offre appartient à une autre entreprise");
+        }
     }
 
     private static boolean isAdmin(String role) {
         return "ADMIN".equalsIgnoreCase(role);
     }
 
-    public ApplicationDto updateStatus(Long id, UpdateApplicationStatusRequest request) {
-        Application application = findByIdOrThrow(id);
+    public ApplicationDto updateStatus(Long id, Long userId, String role, UpdateApplicationStatusRequest request) {
+        Application application = findReadable(id, userId, role);
         ApplicationStatus oldStatus = application.getStatus();
         application.setStatus(request.status());
         Application saved = applicationRepository.save(application);

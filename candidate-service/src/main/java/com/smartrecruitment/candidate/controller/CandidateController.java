@@ -46,7 +46,11 @@ public class CandidateController {
 
     @GetMapping("/{id}")
     @Operation(summary = "Consulter le détail d'un candidat")
-    public CandidateDto getCandidateById(@PathVariable Long id) {
+    public CandidateDto getCandidateById(
+            @PathVariable Long id,
+            @RequestHeader("X-User-Id") Long userId,
+            @RequestHeader("X-User-Role") String role) {
+        candidateService.requireOwner(id, userId, role);
         return candidateService.getCandidateById(id);
     }
 
@@ -76,8 +80,10 @@ public class CandidateController {
     @Operation(summary = "Télécharger le CV d'un candidat")
     public ResponseEntity<Resource> downloadCv(
             @PathVariable Long id,
+            @RequestHeader("X-User-Id") Long userId,
             @RequestHeader("X-User-Role") String role) {
-        requireRole(role, "RECRUITER", "ADMIN");
+        // un recruteur reçoit le CV avec la candidature : /api/applications/{id}/cv
+        candidateService.requireOwner(id, userId, role);
         Resource resource = candidateService.downloadCv(id);
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)

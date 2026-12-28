@@ -1,9 +1,9 @@
 package com.smartrecruitment.joboffer.controller;
 
-import com.smartrecruitment.common.security.RoleChecker;
 import com.smartrecruitment.joboffer.config.GraphQlRoleInterceptor;
 import com.smartrecruitment.joboffer.entity.JobOffer;
 import com.smartrecruitment.joboffer.service.JobOfferService;
+import com.smartrecruitment.joboffer.service.OfferAccess;
 import graphql.GraphQLError;
 import org.springframework.data.domain.Page;
 import org.springframework.graphql.data.method.annotation.Argument;
@@ -22,9 +22,11 @@ import java.util.List;
 public class JobOfferGraphQLController {
 
     private final JobOfferService service;
+    private final OfferAccess access;
 
-    public JobOfferGraphQLController(JobOfferService service) {
+    public JobOfferGraphQLController(JobOfferService service, OfferAccess access) {
         this.service = service;
+        this.access = access;
     }
 
     public record JobOfferPage(List<JobOffer> content, long totalElements, int totalPages, int page, int size) {}
@@ -47,23 +49,22 @@ public class JobOfferGraphQLController {
     }
 
     @MutationMapping
-    public JobOffer createJobOffer(@ContextValue(name = GraphQlRoleInterceptor.ROLE, required = false) String role,
+    public JobOffer createJobOffer(@ContextValue(name = GraphQlRoleInterceptor.ROLE, required = false) String role, @ContextValue(name = GraphQlRoleInterceptor.USER_ID, required = false) Long userId,
             @Argument JobOfferService.JobOfferInput input) {
-        RoleChecker.requireRecruiter(role);
-        return service.create(input);
+        return service.create(access.withOwner(userId, role, input));
     }
 
     @MutationMapping
-    public JobOffer publishJobOffer(@ContextValue(name = GraphQlRoleInterceptor.ROLE, required = false) String role,
+    public JobOffer publishJobOffer(@ContextValue(name = GraphQlRoleInterceptor.ROLE, required = false) String role, @ContextValue(name = GraphQlRoleInterceptor.USER_ID, required = false) Long userId,
             @Argument Long id) {
-        RoleChecker.requireRecruiter(role);
+        access.requireOwner(userId, role, id);
         return service.publish(id);
     }
 
     @MutationMapping
-    public JobOffer closeJobOffer(@ContextValue(name = GraphQlRoleInterceptor.ROLE, required = false) String role,
+    public JobOffer closeJobOffer(@ContextValue(name = GraphQlRoleInterceptor.ROLE, required = false) String role, @ContextValue(name = GraphQlRoleInterceptor.USER_ID, required = false) Long userId,
             @Argument Long id) {
-        RoleChecker.requireRecruiter(role);
+        access.requireOwner(userId, role, id);
         return service.close(id);
     }
 

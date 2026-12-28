@@ -59,9 +59,10 @@ public class ApplicationController {
     @Operation(summary = "Lister les candidatures reçues pour une offre")
     public List<ApplicationDto> getByOfferId(
             @PathVariable Long offerId,
+            @RequestHeader("X-User-Id") Long userId,
             @RequestHeader("X-User-Role") String role) {
         requireRole(role, "RECRUITER", "ADMIN");
-        return applicationService.getByOfferId(offerId);
+        return applicationService.getByOfferId(offerId, userId, role);
     }
 
     @GetMapping("/{id}")
@@ -90,10 +91,11 @@ public class ApplicationController {
     @Operation(summary = "Changer le statut d'une candidature")
     public ApplicationDto updateStatus(
             @PathVariable Long id,
+            @RequestHeader("X-User-Id") Long userId,
             @RequestHeader("X-User-Role") String role,
             @Valid @RequestBody UpdateApplicationStatusRequest request) {
         requireRole(role, "RECRUITER", "ADMIN");
-        return applicationService.updateStatus(id, request);
+        return applicationService.updateStatus(id, userId, role, request);
     }
 
     private void requireRole(String actualRole, String... allowedRoles) {

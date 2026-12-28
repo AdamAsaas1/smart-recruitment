@@ -10,6 +10,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
@@ -66,6 +67,11 @@ class RecruiterControllerTest {
                         .content(recruiterJson))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.company.name").value("TechNova Maroc"));
+
+        mockMvc.perform(put("/api/companies/1").header("X-User-Id", "42").header("X-User-Role", "RECRUITER")
+                .contentType(MediaType.APPLICATION_JSON).content(companyJson)).andExpect(status().isOk());
+        mockMvc.perform(put("/api/companies/1").header("X-User-Id", "43").header("X-User-Role", "RECRUITER")
+                .contentType(MediaType.APPLICATION_JSON).content(companyJson)).andExpect(status().isForbidden());
 
         mockMvc.perform(get("/api/recruiters/me").header("X-User-Id", "42"))
                 .andExpect(status().isOk())

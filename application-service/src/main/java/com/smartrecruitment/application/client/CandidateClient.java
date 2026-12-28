@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 @FeignClient(name = "CANDIDATE-SERVICE")
 public interface CandidateClient {
 
-    @GetMapping("/api/candidates/{id}")
+    @GetMapping("/internal/candidates/{id}")
     CandidateDto getCandidateById(@PathVariable("id") Long id);
 
     @PostMapping("/internal/cvs/{cvId}/submit")
