@@ -239,6 +239,8 @@ Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/auth/login -Conten
 
 ## Sécurité : choix faits
 
+- **Qui voit quoi** : un candidat voit seulement son profil, ses CV, ses candidatures, ses entretiens et ses notifications. Un recruteur gère seulement les offres et les candidatures de **son entreprise**, et ses propres entretiens. Chaque service le vérifie avec l'identité écrite par la Gateway (`X-User-Id`), jamais avec un numéro envoyé dans la requête. Sinon : `403`.
+
 - Les mots de passe sont **hachés avec BCrypt** : ils ne sont jamais stockés ni renvoyés en clair.
 - Le jeton JWT ne contient **aucun mot de passe** : son contenu est lisible par tous, mais il ne peut pas être modifié sans la clé secrète.
 - La clé secrète et la durée du jeton sont **au même endroit** (Config Server), pour qu'auth-service (qui fabrique le jeton) et la Gateway (qui le vérifiera) utilisent la même clé.

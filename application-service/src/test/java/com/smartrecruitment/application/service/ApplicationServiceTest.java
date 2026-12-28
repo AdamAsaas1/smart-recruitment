@@ -101,9 +101,11 @@ class ApplicationServiceTest {
         existing.setAppliedAt(LocalDateTime.now());
 
         when(applicationRepository.findById(1L)).thenReturn(Optional.of(existing));
+        when(externalServiceClient.getOfferById(10L)).thenReturn(new OfferDto(10L, "Java Dev", 3L, "ACME", 2L, OfferStatus.PUBLISHED));
+        when(externalServiceClient.getRecruiter(2L)).thenReturn(new RecruiterDto(1L, new RecruiterDto.Company(3L, "ACME")));
         when(applicationRepository.save(any(Application.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        ApplicationDto dto = applicationService.updateStatus(1L, new UpdateApplicationStatusRequest(ApplicationStatus.ACCEPTED));
+        ApplicationDto dto = applicationService.updateStatus(1L, 2L, "RECRUITER", new UpdateApplicationStatusRequest(ApplicationStatus.ACCEPTED));
 
         assertEquals(ApplicationStatus.ACCEPTED, dto.status());
         verify(eventPublisher).publishStatusChanged(any());

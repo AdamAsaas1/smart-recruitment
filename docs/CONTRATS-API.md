@@ -76,10 +76,10 @@
 | Méthode | URL | Rôle | Description |
 |---|---|---|---|
 | POST | `/api/candidates` | CANDIDATE | Créer son profil |
-| GET | `/api/candidates/{id}` | connecté | Détail (**appelé par application-service via Feign**) |
+| GET | `/api/candidates/{id}` | CANDIDATE (soi-même) | Son profil. Entre services : `/internal/candidates/{id}`, sans route dans la Gateway |
 | PUT | `/api/candidates/{id}` | CANDIDATE | Modifier son profil |
 | POST | `/api/candidates/{id}/cv` | CANDIDATE | Déposer un CV (multipart, PDF) |
-| GET | `/api/candidates/{id}/cv` | RECRUITER | Télécharger le CV |
+| GET | `/api/candidates/{id}/cv` | CANDIDATE (soi-même) | Son CV. Un recruteur utilise `/api/applications/{id}/cv` |
 | POST | `/api/candidates/me/analyses` | CANDIDATE | Analyser un de ses CV pour une offre (`{offerId, cvId}`) |
 | GET | `/api/candidates/me/analyses?offerId=` | CANDIDATE | Ses analyses pour une offre |
 | GET, DELETE | `/api/candidates/me/analyses/{id}` | CANDIDATE | Relire ou supprimer une analyse |

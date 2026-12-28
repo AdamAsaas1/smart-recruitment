@@ -43,6 +43,9 @@ class ApplicationControllerIntegrationTest {
     private CandidateClient candidateClient;
 
     @MockitoBean
+    private RecruiterClient recruiterClient;
+
+    @MockitoBean
     private RabbitTemplate rabbitTemplate;
 
     @BeforeEach
@@ -58,6 +61,9 @@ class ApplicationControllerIntegrationTest {
         when(candidateClient.getCandidateById(5L)).thenReturn(new CandidateDto(
                 5L, 100L, "Chafiq", "Mouyah", "chafiq@mail.com", null, "Casablanca", List.of("Java"), true
         ));
+
+        when(recruiterClient.getMe(2L)).thenReturn(new RecruiterDto(1L, new RecruiterDto.Company(3L, "Tech")));
+        when(recruiterClient.getMe(3L)).thenReturn(new RecruiterDto(2L, new RecruiterDto.Company(4L, "Autre")));
 
         when(candidateClient.submitCv(7L, 5L)).thenReturn(new CvDto(7L, "cv-chafiq.pdf"));
         when(candidateClient.getCvFile(7L)).thenReturn(ResponseEntity.ok()
@@ -98,7 +104,19 @@ class ApplicationControllerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
 
+        // un recruteur d'une autre entreprise ne lit et ne change rien
+        for (String url : List.of("/api/applications/offer/10", "/api/applications/" + appId, "/api/applications/" + appId + "/cv")) {
+            mockMvc.perform(get(url).header("X-User-Id", "3").header("X-User-Role", "RECRUITER")).andExpect(status().isForbidden());
+        }
         mockMvc.perform(patch("/api/applications/{id}/status", appId)
+                        .header("X-User-Id", "3").header("X-User-Role", "RECRUITER")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"REJECTED\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/applications/offer/10").header("X-User-Id", "2").header("X-User-Role", "RECRUITER"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].status").value("SUBMITTED"));
+
+        mockMvc.perform(patch("/api/applications/{id}/status", appId)
+                        .header("X-User-Id", "2")
                         .header("X-User-Role", "RECRUITER")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new UpdateApplicationStatusRequest(ApplicationStatus.ACCEPTED))))
