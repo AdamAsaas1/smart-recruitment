@@ -1,6 +1,8 @@
 package com.smartrecruitment.application.client;
 
 public enum OfferStatus {
-    OPEN,
+    DRAFT,
+    PUBLISHED,
+    EXPIRED,
     CLOSED
 }

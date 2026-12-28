@@ -1,14 +1,17 @@
 package com.smartrecruitment.application.messaging;
 
 import com.smartrecruitment.application.entity.ApplicationStatus;
-import java.time.LocalDateTime;
+import java.time.Instant;
 
+// Mêmes champs que l'événement lu par notification-service
 public record ApplicationStatusChangedEvent(
         Long applicationId,
-        Long offerId,
-        Long candidateUserId,
+        Long jobOfferId,
+        String jobTitle,
+        Long candidateId,
+        String candidateEmail,
         ApplicationStatus oldStatus,
         ApplicationStatus newStatus,
-        LocalDateTime occurredAt
+        Instant changedAt
 ) {
 }

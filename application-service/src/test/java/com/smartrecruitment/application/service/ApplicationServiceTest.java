@@ -17,7 +17,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -48,8 +47,7 @@ class ApplicationServiceTest {
     @Test
     void apply_whenOfferOpen_shouldSaveAndPublishEvent() {
         CreateApplicationRequest req = new CreateApplicationRequest(10L, 5L, "Motivé");
-        OfferDto offer = new OfferDto(10L, "Java Dev", "Desc", "Casa", ContractType.CDI,
-                2L, "ACME", OfferStatus.OPEN, LocalDateTime.now(), LocalDate.now().plusDays(10));
+        OfferDto offer = new OfferDto(10L, "Java Dev", 3L, "ACME", 2L, OfferStatus.PUBLISHED);
         CandidateDto candidate = new CandidateDto(5L, 100L, "Chafiq", "Mouyah",
                 "chafiq@mail.com", null, "Casa", List.of("Java"), true);
 
@@ -72,8 +70,7 @@ class ApplicationServiceTest {
     @Test
     void apply_whenOfferClosed_shouldThrowBadRequest() {
         CreateApplicationRequest req = new CreateApplicationRequest(10L, 5L, "Motivé");
-        OfferDto offer = new OfferDto(10L, "Java Dev", "Desc", "Casa", ContractType.CDI,
-                2L, "ACME", OfferStatus.CLOSED, LocalDateTime.now(), LocalDate.now());
+        OfferDto offer = new OfferDto(10L, "Java Dev", 3L, "ACME", 2L, OfferStatus.CLOSED);
 
         when(applicationRepository.existsByOfferIdAndCandidateId(10L, 5L)).thenReturn(false);
         when(externalServiceClient.getOfferById(10L)).thenReturn(offer);

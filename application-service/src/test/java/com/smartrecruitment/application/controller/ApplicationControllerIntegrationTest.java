@@ -16,8 +16,6 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.mockito.Mockito.when;
@@ -54,8 +52,7 @@ class ApplicationControllerIntegrationTest {
     @Test
     void applyListAndUpdateStatus_flow() throws Exception {
         when(jobOfferClient.getOfferById(10L)).thenReturn(new OfferDto(
-                10L, "Spring Dev", "Desc", "Rabat", ContractType.CDI,
-                2L, "Tech", OfferStatus.OPEN, LocalDateTime.now(), LocalDate.now().plusDays(15)
+                10L, "Spring Dev", 3L, "Tech", 2L, OfferStatus.PUBLISHED
         ));
         when(candidateClient.getCandidateById(5L)).thenReturn(new CandidateDto(
                 5L, 100L, "Chafiq", "Mouyah", "chafiq@mail.com", null, "Casablanca", List.of("Java"), true

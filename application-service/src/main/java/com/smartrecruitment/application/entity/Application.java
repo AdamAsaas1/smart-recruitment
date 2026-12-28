@@ -23,6 +23,11 @@ public class Application {
     @Column(nullable = false)
     private Long candidateUserId;
 
+    // copiés au moment de la candidature, pour les notifications
+    private String jobTitle;
+
+    private String candidateEmail;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private ApplicationStatus status = ApplicationStatus.SUBMITTED;
@@ -63,6 +68,22 @@ public class Application {
 
     public void setCandidateUserId(Long candidateUserId) {
         this.candidateUserId = candidateUserId;
+    }
+
+    public String getJobTitle() {
+        return jobTitle;
+    }
+
+    public void setJobTitle(String jobTitle) {
+        this.jobTitle = jobTitle;
+    }
+
+    public String getCandidateEmail() {
+        return candidateEmail;
+    }
+
+    public void setCandidateEmail(String candidateEmail) {
+        this.candidateEmail = candidateEmail;
     }
 
     public ApplicationStatus getStatus() {

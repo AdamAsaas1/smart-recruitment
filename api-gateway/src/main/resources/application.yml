@@ -23,3 +23,19 @@ spring:
               uri: lb://APPLICATION-SERVICE
               predicates:
                 - Path=/api/applications/**
+            - id: recruiter-service
+              uri: lb://RECRUITER-SERVICE
+              predicates:
+                - Path=/api/recruiters/**,/api/companies/**
+            - id: job-offer-service
+              uri: lb://JOB-OFFER-SERVICE
+              predicates:
+                - Path=/api/jobs/**,/graphql
+            - id: interview-service
+              uri: lb://INTERVIEW-SERVICE
+              predicates:
+                - Path=/api/interviews/**
+            - id: notification-service
+              uri: lb://NOTIFICATION-SERVICE
+              predicates:
+                - Path=/api/notifications/**

@@ -18,6 +18,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -45,8 +46,8 @@ public class ApplicationService {
         }
 
         OfferDto offer = externalServiceClient.getOfferById(request.offerId());
-        if (offer.status() == OfferStatus.CLOSED) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Impossible de postuler à une offre clôturée");
+        if (offer.status() != OfferStatus.PUBLISHED) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Impossible de postuler : cette offre n'est pas publiée");
         }
 
         CandidateDto candidate = externalServiceClient.getCandidateById(request.candidateId());
@@ -55,6 +56,8 @@ public class ApplicationService {
         application.setOfferId(request.offerId());
         application.setCandidateId(request.candidateId());
         application.setCandidateUserId(candidate.userId() != null ? candidate.userId() : userId);
+        application.setJobTitle(offer.title());
+        application.setCandidateEmail(candidate.email());
         application.setStatus(ApplicationStatus.SUBMITTED);
         application.setCoverLetter(request.coverLetter());
         application.setAppliedAt(LocalDateTime.now());
@@ -64,10 +67,12 @@ public class ApplicationService {
         eventPublisher.publishSubmitted(new ApplicationSubmittedEvent(
                 saved.getId(),
                 saved.getOfferId(),
+                offer.title(),
+                offer.companyId(),
                 saved.getCandidateId(),
-                saved.getCandidateUserId(),
-                offer.recruiterId(),
-                LocalDateTime.now()
+                candidate.firstName() + " " + candidate.lastName(),
+                candidate.email(),
+                Instant.now()
         ));
 
         return applicationMapper.toDto(saved);
@@ -100,10 +105,12 @@ public class ApplicationService {
         eventPublisher.publishStatusChanged(new ApplicationStatusChangedEvent(
                 saved.getId(),
                 saved.getOfferId(),
-                saved.getCandidateUserId(),
+                saved.getJobTitle(),
+                saved.getCandidateId(),
+                saved.getCandidateEmail(),
                 oldStatus,
                 saved.getStatus(),
-                LocalDateTime.now()
+                Instant.now()
         ));
 
         return applicationMapper.toDto(saved);

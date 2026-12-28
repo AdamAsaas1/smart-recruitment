@@ -8,6 +8,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -51,9 +52,17 @@ class RecruiterControllerTest {
                 }
                 """;
         mockMvc.perform(post("/api/recruiters")
+                        .header("X-User-Id", "42")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(recruiterJson))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.company.name").value("TechNova Maroc"));
+
+        mockMvc.perform(get("/api/recruiters/me").header("X-User-Id", "42"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("karim@technova.example.com"));
+
+        mockMvc.perform(get("/api/recruiters/me").header("X-User-Id", "99"))
+                .andExpect(status().isNotFound());
     }
 }

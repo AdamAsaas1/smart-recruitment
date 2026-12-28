@@ -8,8 +8,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -28,7 +26,6 @@ public class RecruiterController {
     }
 
     public record RecruiterRequest(
-            String keycloakId,
             @NotBlank String firstName,
             @NotBlank String lastName,
             @Email @NotBlank String email,
@@ -38,9 +35,9 @@ public class RecruiterController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public RecruiterProfile create(@Valid @RequestBody RecruiterRequest req) {
+    public RecruiterProfile create(@RequestHeader("X-User-Id") Long userId, @Valid @RequestBody RecruiterRequest req) {
         RecruiterProfile profile = new RecruiterProfile();
-        profile.setKeycloakId(req.keycloakId());
+        profile.setUserId(userId);
         profile.setFirstName(req.firstName());
         profile.setLastName(req.lastName());
         profile.setEmail(req.email());
@@ -65,8 +62,8 @@ public class RecruiterController {
     }
 
     @GetMapping("/me")
-    public RecruiterProfile getMe(@AuthenticationPrincipal Jwt jwt) {
-        return recruiterRepo.findByKeycloakId(jwt.getSubject())
+    public RecruiterProfile getMe(@RequestHeader("X-User-Id") Long userId) {
+        return recruiterRepo.findByUserId(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Recruiter profile not found"));
     }
 

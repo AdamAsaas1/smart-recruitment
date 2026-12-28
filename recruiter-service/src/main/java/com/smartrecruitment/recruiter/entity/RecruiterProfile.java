@@ -14,7 +14,7 @@ public class RecruiterProfile {
     private Long id;
 
     @Column(unique = true)
-    private String keycloakId;
+    private Long userId;
 
     @NotBlank
     @Column(nullable = false)
@@ -44,8 +44,8 @@ public class RecruiterProfile {
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
-    public String getKeycloakId() { return keycloakId; }
-    public void setKeycloakId(String keycloakId) { this.keycloakId = keycloakId; }
+    public Long getUserId() { return userId; }
+    public void setUserId(Long userId) { this.userId = userId; }
     public String getFirstName() { return firstName; }
     public void setFirstName(String firstName) { this.firstName = firstName; }
     public String getLastName() { return lastName; }
