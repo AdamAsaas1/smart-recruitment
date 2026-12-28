@@ -6,6 +6,9 @@ document.querySelectorAll('.tab').forEach(btn => {
         document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
         btn.classList.add('active');
         document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+        if (btn.dataset.tab === 'candidate') loadCandidateTracking();
+        if (btn.dataset.tab === 'recruiter') loadRecruiterDashboard();
+        if (btn.dataset.tab === 'notifications') loadNotifications();
     });
 });
 
