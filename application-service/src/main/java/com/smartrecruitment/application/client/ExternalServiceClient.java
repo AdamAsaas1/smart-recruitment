@@ -3,6 +3,7 @@ package com.smartrecruitment.application.client;
 import feign.FeignException;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -25,6 +26,33 @@ public class ExternalServiceClient {
     @CircuitBreaker(name = "candidateService", fallbackMethod = "candidateFallback")
     public CandidateDto getCandidateById(Long candidateId) {
         return candidateClient.getCandidateById(candidateId);
+    }
+
+    @CircuitBreaker(name = "candidateService", fallbackMethod = "cvFallback")
+    public CvDto submitCv(Long cvId, Long candidateId) {
+        return candidateClient.submitCv(cvId, candidateId);
+    }
+
+    @CircuitBreaker(name = "candidateService", fallbackMethod = "cvFileFallback")
+    public ResponseEntity<byte[]> getCvFile(Long cvId) {
+        return candidateClient.getCvFile(cvId);
+    }
+
+    @SuppressWarnings("unused")
+    private CvDto cvFallback(Long cvId, Long candidateId, Throwable throwable) {
+        throw cvError(throwable);
+    }
+
+    @SuppressWarnings("unused")
+    private ResponseEntity<byte[]> cvFileFallback(Long cvId, Throwable throwable) {
+        throw cvError(throwable);
+    }
+
+    private ResponseStatusException cvError(Throwable throwable) {
+        if (throwable instanceof FeignException.NotFound) {
+            return new ResponseStatusException(HttpStatus.NOT_FOUND, "CV introuvable");
+        }
+        return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Service des candidats indisponible, réessayez plus tard");
     }
 
     @SuppressWarnings("unused")

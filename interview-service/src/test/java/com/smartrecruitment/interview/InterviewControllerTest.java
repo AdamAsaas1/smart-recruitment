@@ -23,7 +23,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.datasource.driver-class-name=org.h2.Driver",
         "spring.jpa.hibernate.ddl-auto=create-drop",
         "spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect",
-        "app.security.enabled=false"
+        "app.security.enabled=false",
+        "app.seed.enabled=false"
 })
 class InterviewControllerTest {
 
@@ -51,14 +52,22 @@ class InterviewControllerTest {
                 """.formatted(slot);
 
         mockMvc.perform(post("/api/interviews")
+                        .header("X-User-Role", "RECRUITER")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("SCHEDULED"));
 
         mockMvc.perform(post("/api/interviews")
+                        .header("X-User-Role", "RECRUITER")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json))
                 .andExpect(status().isConflict());
+
+        mockMvc.perform(post("/api/interviews")
+                        .header("X-User-Role", "CANDIDATE")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isForbidden());
     }
 }

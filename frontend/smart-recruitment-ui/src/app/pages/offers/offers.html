@@ -1,0 +1,20 @@
+<h1>Offres d'emploi</h1>
+<label class="label">Rechercher un métier, une compétence ou une ville
+  <input class="field" type="search" [value]="search()" (input)="search.set($any($event.target).value)" placeholder="Java Casablanca">
+</label>
+<br>
+@if (error()) {
+<p class="error" role="alert">{{ error() }}</p>
+} @else if (!offers()) {
+<p>Chargement...</p>
+} @else {
+@for (o of results(); track o.id) {
+<article class="panel">
+  <h2><a [routerLink]="['/offres', o.id]">{{ o.title }}</a></h2>
+  <p class="muted">{{ o.companyName }} · {{ o.location }} · {{ o.contractType | label }} · {{ o.remoteMode | label }}</p>
+  <div class="row">@for (s of o.requiredSkills; track s) { <span class="tag">{{ s }}</span> }</div>
+</article>
+} @empty {
+<p>Aucune offre ne correspond à votre recherche.</p>
+}
+}

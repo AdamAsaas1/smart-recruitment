@@ -21,6 +21,11 @@
         <module>auth-service</module>
         <module>candidate-service</module>
         <module>application-service</module>
+        <module>common-security</module>
+        <module>recruiter-service</module>
+        <module>job-offer-service</module>
+        <module>interview-service</module>
+        <module>notification-service</module>
     </modules>
 
     <properties>
@@ -36,6 +41,11 @@
                 <version>${spring-cloud.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.smartrecruitment</groupId>
+                <artifactId>common-security</artifactId>
+                <version>${project.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

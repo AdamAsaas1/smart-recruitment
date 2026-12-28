@@ -10,9 +10,9 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class RabbitMQConfig {
 
-    public static final String EXCHANGE_NAME = "recruitment.events";
+    public static final String EXCHANGE_NAME = "recruitment.events.exchange";
     public static final String ROUTING_KEY_SUBMITTED = "application.submitted";
-    public static final String ROUTING_KEY_STATUS_CHANGED = "application.status-changed";
+    public static final String ROUTING_KEY_STATUS_CHANGED = "application.status.changed";
 
     @Bean
     public TopicExchange recruitmentExchange() {

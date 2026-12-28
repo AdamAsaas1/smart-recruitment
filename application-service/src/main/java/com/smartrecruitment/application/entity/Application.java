@@ -23,6 +23,18 @@ public class Application {
     @Column(nullable = false)
     private Long candidateUserId;
 
+    // copiés au moment de la candidature, pour les notifications
+    private String jobTitle;
+
+    private String candidateEmail;
+
+    private String candidateName;
+
+    // version de CV envoyée avec la candidature : elle ne change plus ensuite
+    private Long cvId;
+
+    private String cvFileName;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private ApplicationStatus status = ApplicationStatus.SUBMITTED;
@@ -63,6 +75,46 @@ public class Application {
 
     public void setCandidateUserId(Long candidateUserId) {
         this.candidateUserId = candidateUserId;
+    }
+
+    public String getJobTitle() {
+        return jobTitle;
+    }
+
+    public void setJobTitle(String jobTitle) {
+        this.jobTitle = jobTitle;
+    }
+
+    public String getCandidateEmail() {
+        return candidateEmail;
+    }
+
+    public void setCandidateEmail(String candidateEmail) {
+        this.candidateEmail = candidateEmail;
+    }
+
+    public String getCandidateName() {
+        return candidateName;
+    }
+
+    public void setCandidateName(String candidateName) {
+        this.candidateName = candidateName;
+    }
+
+    public Long getCvId() {
+        return cvId;
+    }
+
+    public void setCvId(Long cvId) {
+        this.cvId = cvId;
+    }
+
+    public String getCvFileName() {
+        return cvFileName;
+    }
+
+    public void setCvFileName(String cvFileName) {
+        this.cvFileName = cvFileName;
     }
 
     public ApplicationStatus getStatus() {

@@ -8,5 +8,6 @@ import java.util.List;
 public interface ApplicationRepository extends JpaRepository<Application, Long> {
     boolean existsByOfferIdAndCandidateId(Long offerId, Long candidateId);
     List<Application> findByCandidateIdOrderByAppliedAtDesc(Long candidateId);
+    List<Application> findByCandidateUserIdOrderByAppliedAtDesc(Long candidateUserId);
     List<Application> findByOfferIdOrderByAppliedAtDesc(Long offerId);
 }

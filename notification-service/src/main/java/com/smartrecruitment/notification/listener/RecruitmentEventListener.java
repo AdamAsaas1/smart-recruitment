@@ -8,10 +8,21 @@ import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.Map;
+
 @Component
 public class RecruitmentEventListener {
 
     private static final Logger log = LoggerFactory.getLogger(RecruitmentEventListener.class);
+    private static final DateTimeFormatter DATE =
+            DateTimeFormatter.ofPattern("dd/MM/yyyy 'à' HH:mm").withZone(ZoneId.of("Africa/Casablanca"));
+    private static final Map<String, String> LABELS = Map.of(
+            "SUBMITTED", "Envoyée", "IN_REVIEW", "En cours d'étude", "INTERVIEW", "Entretien",
+            "ACCEPTED", "Acceptée", "REJECTED", "Refusée",
+            "VIDEO", "visio", "ONSITE", "sur site", "PHONE", "téléphone");
     private final NotificationRepository repository;
 
     public RecruitmentEventListener(NotificationRepository repository) {
@@ -38,7 +49,7 @@ public class RecruitmentEventListener {
         notif.setRecipientEmail(event.candidateEmail());
         notif.setType("STATUS_CHANGED");
         notif.setTitle("Mise à jour de candidature");
-        notif.setMessage("Votre candidature pour '" + event.jobTitle() + "' est passée au statut : " + event.newStatus()
+        notif.setMessage("Votre candidature pour '" + event.jobTitle() + "' est passée au statut : " + label(event.newStatus())
                 + (event.comment() != null ? " (" + event.comment() + ")" : ""));
         repository.save(notif);
     }
@@ -51,7 +62,7 @@ public class RecruitmentEventListener {
         notif.setRecipientEmail(event.candidateEmail());
         notif.setType("INTERVIEW_SCHEDULED");
         notif.setTitle("Entretien planifié");
-        notif.setMessage("Un entretien (" + event.mode() + ") est planifié le " + event.scheduledAt()
+        notif.setMessage("Un entretien (" + label(event.mode()) + ") est planifié le " + date(event.scheduledAt())
                 + (event.meetingLinkOrLocation() != null ? " — " + event.meetingLinkOrLocation() : ""));
         repository.save(notif);
     }
@@ -64,7 +75,15 @@ public class RecruitmentEventListener {
         notif.setRecipientEmail(event.candidateEmail());
         notif.setType("INTERVIEW_REMINDER");
         notif.setTitle("Rappel d'entretien (24h)");
-        notif.setMessage("Rappel : votre entretien (" + event.mode() + ") aura lieu le " + event.scheduledAt());
+        notif.setMessage("Rappel : votre entretien (" + label(event.mode()) + ") aura lieu le " + date(event.scheduledAt()));
         repository.save(notif);
+    }
+
+    private static String label(String code) {
+        return code == null ? "" : LABELS.getOrDefault(code, code);
+    }
+
+    private static String date(Instant instant) {
+        return instant == null ? "" : DATE.format(instant);
     }
 }

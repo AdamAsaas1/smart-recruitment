@@ -9,6 +9,10 @@ public record ApplicationDto(
         Long candidateId,
         ApplicationStatus status,
         String coverLetter,
-        LocalDateTime appliedAt
+        LocalDateTime appliedAt,
+        String jobTitle,
+        String candidateName,
+        String candidateEmail,
+        String cvFileName
 ) {
 }

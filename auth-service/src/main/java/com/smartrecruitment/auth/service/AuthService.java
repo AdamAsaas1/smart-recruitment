@@ -2,6 +2,7 @@ package com.smartrecruitment.auth.service;
 
 import com.smartrecruitment.auth.dto.RegisterRequest;
 import com.smartrecruitment.auth.dto.UserResponse;
+import com.smartrecruitment.auth.entity.Role;
 import com.smartrecruitment.auth.entity.User;
 import com.smartrecruitment.auth.repository.UserRepository;
 import org.springframework.http.HttpStatus;
@@ -28,6 +29,11 @@ public class AuthService {
         // 1. l'email est-il déjà pris ?
         if (userRepository.existsByEmail(request.email())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Email déjà utilisé");
+        }
+
+        // on ne peut pas s'inscrire soi-même comme administrateur
+        if (request.role() == Role.ADMIN) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Inscription ADMIN interdite");
         }
 
         // 2. créer l'utilisateur, avec le mot de passe haché

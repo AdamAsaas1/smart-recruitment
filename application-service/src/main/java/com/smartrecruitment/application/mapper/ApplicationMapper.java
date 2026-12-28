@@ -14,7 +14,11 @@ public class ApplicationMapper {
                 application.getCandidateId(),
                 application.getStatus(),
                 application.getCoverLetter(),
-                application.getAppliedAt()
+                application.getAppliedAt(),
+                application.getJobTitle(),
+                application.getCandidateName(),
+                application.getCandidateEmail(),
+                application.getCvFileName()
         );
     }
 }
