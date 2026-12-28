@@ -14,21 +14,23 @@ Encadrant : Pr. BAKKALI YEDRI Othman
 | Cahier des charges, UML, planification ([docs/rapport](docs/rapport)) | ✅ Fait | Toute l'équipe |
 | `eureka-server` : annuaire des services | ✅ Fait | Adam ASAAS |
 | `config-server` : configuration centralisée | ✅ Fait | Adam ASAAS |
-| `api-gateway` : point d'entrée unique, route `/api/auth/**` | ✅ Fait | Adam ASAAS |
+| `api-gateway` : point d'entrée unique, une route par service | ✅ Fait | Adam ASAAS |
 | `auth-service` : inscription (mot de passe haché BCrypt) | ✅ Fait | Adam ASAAS |
 | `auth-service` : connexion et jeton **JWT** | ✅ Fait | Adam ASAAS |
 | Gateway : vérification du JWT (`X-User-Id`, `X-User-Role`) + route protégée `GET /api/auth/me` | ✅ Fait | Adam ASAAS |
-| `recruiter-service`, `job-offer-service` | 🔜 À faire | Adam BIBILOU |
-| `candidate-service`, `application-service` (OpenFeign + Resilience4J) | 🔜 À faire | Chafiq MOUYAH |
-| `interview-service`, `notification-service` (RabbitMQ) | 🔜 À faire | Nizar BELKHADIRE |
+| `recruiter-service`, `job-offer-service` (GraphQL + Spring Batch) | ✅ Fait | Adam BIBILOU |
+| `candidate-service`, `application-service` (OpenFeign + Resilience4J) | ✅ Fait | Chafiq MOUYAH |
+| `interview-service`, `notification-service` (RabbitMQ) | ✅ Fait | Nizar BELKHADIRE |
 | Angular : connexion (formulaire réactif), intercepteur JWT, guard, page « Mon compte » | ✅ Fait | Adam ASAAS |
 | Angular : pages des offres, candidatures, entretiens, notifications | ✅ Fait | Toute l'équipe |
 | Analyse de CV pour une offre et offres recommandées (`ai-cv-agent` + `candidate-service` + Angular) | ✅ Fait | Chafiq MOUYAH, Adam ASAAS |
+| Accès aux données limité au propriétaire (candidat, entreprise du recruteur) | ✅ Fait | Adam ASAAS |
+| Présentation de soutenance ([docs/presentation](docs/presentation)) | ✅ Fait | Toute l'équipe |
 | Docker Compose : un `Dockerfile` par service + `docker-compose.yml` (Eureka, Config, Gateway, auth-service, PostgreSQL) | ✅ Fait | Adam ASAAS |
 | Docker Compose : 6 services métier, RabbitMQ et une base par service | ✅ Fait | Adam ASAAS |
 | Collection Postman | 🔜 À faire | Toute l'équipe |
 
-L'historique Git montre qui a fait quoi : chaque fonctionnalité arrive par une branche `feature/...` et une Pull Request relue.
+La colonne « Responsable » suit la répartition prévue dans [docs/EQUIPE.md](docs/EQUIPE.md). Les fonctionnalités sont intégrées dans `develop` par des branches et des Pull Requests.
 
 ## Architecture
 
@@ -46,17 +48,19 @@ flowchart LR
     APP -. OpenFeign + Resilience4J .-> JOB
     APP -. OpenFeign + Resilience4J .-> CAN
     CAN -. OpenFeign .-> JOB
+    JOB -. OpenFeign .-> REC
+    INT -. OpenFeign .-> APP
     CAN -. CV + offre .-> AGENT[ai-cv-agent :8000]
     APP == événements ==> MQ[(RabbitMQ)]
     INT == événements ==> MQ
-    MQ == notification.queue ==> NOT
+    MQ == une file par événement ==> NOT
 
     EUREKA[Eureka :8761] --- GW
     CONFIG[Config Server :8888] --- GW
     AUTH --- DB1[(auth_db)]
 ```
 
-Flèches pleines vers les services : déjà en place. Pointillés : à venir.
+Flèches pleines : appels qui passent par la Gateway. Pointillés : appels directs entre services. Flèches épaisses : événements RabbitMQ. Pour rester lisible, le schéma ne montre pas toutes les bases ni tous les appels OpenFeign.
 
 - Chaque microservice a **sa propre base PostgreSQL** et s'enregistre dans **Eureka**.
 - Ce qui est **commun à tous** (adresse d'Eureka, clé et durée du JWT) est servi par le **Config Server**, depuis `config-server/src/main/resources/config/application.yml`.
@@ -80,18 +84,24 @@ smart-recruitment/
 │       ├── entity/       User, Role              (la table users)
 │       ├── dto/          RegisterRequest, LoginRequest, LoginResponse, UserResponse
 │       └── config/       PasswordConfig          (BCrypt)
+├── recruiter-service/      recruteurs et entreprises (port 8082)
+├── job-offer-service/      offres : REST, GraphQL, Spring Batch (port 8083)
+├── candidate-service/      profils, CV, analyses de CV (port 8084)
+├── application-service/    candidatures (port 8085)
+├── interview-service/      entretiens (port 8086)
+├── notification-service/   notifications (port 8087)
+├── common-security/        classes communes, dont les événements RabbitMQ
 ├── ai-cv-agent/        analyse de CV en Python (FastAPI), appelée seulement par candidate-service
 ├── frontend/
 │   └── smart-recruitment-ui/   application Angular 22 (port 4200)
-├── docs/               cahier des charges, UML, contrats d'API, planning, rapport
+├── docs/               cahier des charges, UML, contrats d'API, planning, CV de démo, présentation
+├── infra/              script de création des bases PostgreSQL
 ├── .github/            CI GitHub Actions, modèles de Pull Request et d'issues
 ├── docker-compose.yml  lance tout le projet dans Docker (voir plus bas)
 └── pom.xml             POM parent : Spring Boot 3.5, Spring Cloud 2025.0, Java 21
 ```
 
 Chaque service a aussi son `Dockerfile` (image Java 21 qui lance le `.jar` du service).
-
-Les nouveaux services (par exemple `job-offer-service/`) s'ajoutent **à la racine**, au même niveau qu'`auth-service`, et dans la liste `<modules>` du `pom.xml` parent. Pour Docker, chaque nouveau service ajoute aussi son `Dockerfile` (copier celui d'`auth-service` en changeant le port) et son bloc dans `docker-compose.yml` (modèle : le bloc `auth-service`, avec sa propre base).
 
 ## Services et ports
 
@@ -144,25 +154,39 @@ Le port 8080 doit être libre (par exemple, arrêter un conteneur Jenkins avant)
 - Java 21, Docker Desktop, Git (IntelliJ IDEA conseillé)
 - Maven n'est pas obligatoire : le projet contient le wrapper `mvnw`
 
-### 1. La base de données (une seule fois)
+> Le plus simple reste Docker Compose. Avant de lancer en local, arrêter les conteneurs (`docker compose down`) pour libérer les ports.
+
+### 1. Les bases de données et RabbitMQ (une seule fois)
 ```bash
 docker run -d --name auth-db -e POSTGRES_DB=auth_db -e POSTGRES_USER=smart -e POSTGRES_PASSWORD=smart -p 5433:5432 postgres:16-alpine
+docker run -d --name rabbitmq -p 5672:5672 -p 15672:15672 rabbitmq:3-management
 ```
-Les fois suivantes : `docker start auth-db`
+Attendre quelques secondes, puis créer les bases des autres services :
+```bash
+docker exec auth-db createdb -U smart recruiter_db
+docker exec auth-db createdb -U smart job_offer_db
+docker exec auth-db createdb -U smart candidate_db
+docker exec auth-db createdb -U smart application_db
+docker exec auth-db createdb -U smart interview_db
+docker exec auth-db createdb -U smart notification_db
+```
+Les fois suivantes : `docker start auth-db rabbitmq`
 
 ### 2. Les applications, dans cet ordre
 1. `EurekaServerApplication`
 2. `ConfigServerApplication`
 3. `ApiGatewayApplication`
-4. `AuthServiceApplication`
+4. `AuthServiceApplication`, puis les 6 autres services métier
+5. L'agent CV en Python (voir [Analyse de CV](#analyse-de-cv)), seulement pour analyser un CV
 
 Dans IntelliJ : bouton ▶ à côté de la méthode `main` de chaque classe.
 Ou en ligne de commande, une fenêtre par application :
 ```bash
+./mvnw install -DskipTests                    # une fois, pour le module commun
 ./mvnw -pl eureka-server spring-boot:run
 ./mvnw -pl config-server spring-boot:run
 ./mvnw -pl api-gateway spring-boot:run
-./mvnw -pl auth-service spring-boot:run
+./mvnw -pl auth-service spring-boot:run       # même commande pour les autres services
 ```
 
 ### 3. Le frontend Angular
@@ -176,7 +200,7 @@ Puis ouvrir http://localhost:4200 et se connecter (par exemple avec un compte cr
 Le fichier `proxy.conf.json` transmet les appels `/api/...` d'Angular (port 4200) à la Gateway (port 8080) : le navigateur croit parler au même site, il n'y a donc pas de blocage CORS pendant le développement.
 
 ### 4. Vérifier
-- Eureka : http://localhost:8761 (on doit voir `API-GATEWAY` et `AUTH-SERVICE`)
+- Eureka : http://localhost:8761 (on doit voir `API-GATEWAY` et les 7 services métier)
 - Config Server : http://localhost:8888/auth-service/default (on doit voir `jwt.secret` et `jwt.expiration`)
 
 Juste après le démarrage, la Gateway peut répondre `503` pendant environ 30 secondes : c'est le temps qu'elle récupère la liste des services auprès d'Eureka.
@@ -237,13 +261,37 @@ Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/auth/login -Conten
 { "sub": "3", "email": "candidat@mail.com", "role": "CANDIDATE", "iat": 1797874169, "exp": 1797877769 }
 ```
 
+**Appels protégés** : ajouter l'en-tête `Authorization: Bearer <token>`. Sans jeton valide, la Gateway répond `401`.
+
+| Service | Chemin par la Gateway |
+|---|---|
+| Entreprises, recruteurs | `/api/companies`, `/api/recruiters` |
+| Offres | `/api/jobs`, `/graphql` |
+| Profil, CV et analyses | `/api/candidates` |
+| Candidatures | `/api/applications` |
+| Entretiens | `/api/interviews` |
+| Notifications | `/api/notifications` |
+
+Exemple GraphQL (`POST http://localhost:8080/graphql`) :
+```graphql
+{ searchJobOffers(filter: { keyword: "Java" }) { totalElements content { id title companyName } } }
+```
+
+## Lancer les tests
+
+```bash
+./mvnw verify                                   # Java
+cd ai-cv-agent && python -m pytest              # agent CV
+cd frontend/smart-recruitment-ui && npm test    # Angular
+```
+Chaque ligne se lance depuis la racine. GitHub Actions lance les tests Java et Python à chaque Pull Request vers `develop` ou `main`. Les tests Angular se lancent à la main.
+
 ## Sécurité : choix faits
 
 - **Qui voit quoi** : un candidat voit seulement son profil, ses CV, ses candidatures, ses entretiens et ses notifications. Un recruteur gère seulement les offres et les candidatures de **son entreprise**, et ses propres entretiens. Chaque service le vérifie avec l'identité écrite par la Gateway (`X-User-Id`), jamais avec un numéro envoyé dans la requête. Sinon : `403`.
-
 - Les mots de passe sont **hachés avec BCrypt** : ils ne sont jamais stockés ni renvoyés en clair.
 - Le jeton JWT ne contient **aucun mot de passe** : son contenu est lisible par tous, mais il ne peut pas être modifié sans la clé secrète.
-- La clé secrète et la durée du jeton sont **au même endroit** (Config Server), pour qu'auth-service (qui fabrique le jeton) et la Gateway (qui le vérifiera) utilisent la même clé.
+- La clé secrète et la durée du jeton sont **au même endroit** (Config Server), pour qu'auth-service (qui fabrique le jeton) et la Gateway (qui le vérifie) utilisent la même clé.
 - La clé est en clair dans le fichier de configuration parce que c'est un projet d'école. En production, elle serait dans une variable d'environnement.
 
 ## Documentation de l'équipe
@@ -251,6 +299,7 @@ Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/auth/login -Conten
 | Document | Contenu |
 |---|---|
 | [docs/rapport](docs/rapport) | Cahier des charges, conception et planification (PDF) |
+| [docs/presentation](docs/presentation) | Présentation de soutenance (PowerPoint et PDF) |
 | [docs/uml](docs/uml) | Cas d'utilisation, classes, séquences, architecture, Gantt |
 | [docs/CONTRATS-API.md](docs/CONTRATS-API.md) | Endpoints, DTO, événements RabbitMQ, sécurité : **à respecter par tous** |
 | [docs/EQUIPE.md](docs/EQUIPE.md) | Rôles, responsabilités, matrice RACI |
