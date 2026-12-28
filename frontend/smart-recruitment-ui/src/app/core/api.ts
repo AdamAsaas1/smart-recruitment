@@ -20,8 +20,18 @@ export interface Coverage { total: number; documented: number; toClarify: number
 export interface AnalysisReport {
   mode: string; summary: string; coverage: Coverage; limits: string[]; notes: string[]; notEvaluated: string[];
   criteria: { label: string; source: string; priority: string; conclusion: string; quote: string | null; advice: string }[];
-  improvements: { label: string; asked: string; inCv: string | null; action: string; question: string | null }[];
+  improvements: Improvement[];
 }
+/** kind et ifNone manquent dans les rapports faits avant l'étape 3. */
+export interface Improvement {
+  label: string; asked: string; inCv: string | null; action: string; question: string | null; kind?: string; ifNone?: string;
+}
+export interface CriterionChange { label: string; before: string; after: string; }
+export interface CvComparison {
+  before: CvAnalysis; after: CvAnalysis; comparable: boolean;
+  documented: CriterionChange[]; remaining: CriterionChange[]; lost: CriterionChange[];
+}
+export interface Reformulation { text: string; mode: string; warning: string | null; notice: string | null; }
 export interface CvAnalysis { id: number; offerId: number; cvId: number; cvFileName: string; createdAt: string; report: AnalysisReport; }
 export interface RecommendedOffer { offerId: number; title: string; companyName: string | null; coverage: Coverage; strengths: string[]; }
 export interface JobApplication {
@@ -62,6 +72,14 @@ export class Api {
 
   analyzeCv(offerId: number, cvId: number) { return this.http.post<CvAnalysis>('/api/candidates/me/analyses', { offerId, cvId }); }
   myAnalyses(offerId: number) { return this.http.get<CvAnalysis[]>('/api/candidates/me/analyses', { params: { offerId } }); }
+  compareAnalyses(before: number, after: number) {
+    return this.http.get<CvComparison>('/api/candidates/me/analyses/compare', { params: { before, after } });
+  }
+  /** name = fournisseur d'IA externe configuré, ou null. */
+  assistant() { return this.http.get<{ name: string | null }>('/api/candidates/me/assistant'); }
+  reformulate(body: { criterion: string; what: string; where: string; result: string; useAi: boolean }) {
+    return this.http.post<Reformulation>('/api/candidates/me/reformulations', body);
+  }
   deleteAnalysis(id: number) { return this.http.delete<void>(`/api/candidates/me/analyses/${id}`); }
   recommendedOffers(cvId: number) { return this.http.get<RecommendedOffer[]>(`/api/candidates/me/cvs/${cvId}/recommended-offers`); }
 

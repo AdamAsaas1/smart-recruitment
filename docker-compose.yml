@@ -118,6 +118,11 @@ services:
   # analyse de CV : aucun port publié, seul candidate-service l'appelle
   ai-cv-agent:
     build: ./ai-cv-agent
+    environment:
+      # facultatif, à mettre dans un fichier .env (jamais dans Git)
+      AI_PROVIDER: ${AI_PROVIDER:-}   # gemini ou openai
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-}
     restart: on-failure
 
   candidate-service:
@@ -153,6 +158,15 @@ services:
       <<: *service-env
       SPRING_DATASOURCE_URL: jdbc:postgresql://services-db:5432/notification_db
     depends_on: *service-depends
+    restart: on-failure
+
+  # Angular compilé, servi par nginx, qui transmet /api au Gateway
+  frontend:
+    build: ./frontend/smart-recruitment-ui
+    ports:
+      - "4200:80"
+    depends_on:
+      - api-gateway
     restart: on-failure
 
 volumes:

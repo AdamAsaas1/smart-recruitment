@@ -85,7 +85,7 @@ smart-recruitment/
 │   └── smart-recruitment-ui/   application Angular 22 (port 4200)
 ├── docs/               cahier des charges, UML, contrats d'API, planning, rapport
 ├── .github/            CI GitHub Actions, modèles de Pull Request et d'issues
-├── docker-compose.yml  lance tout le back-end dans Docker (voir plus bas)
+├── docker-compose.yml  lance tout le projet dans Docker (voir plus bas)
 └── pom.xml             POM parent : Spring Boot 3.5, Spring Cloud 2025.0, Java 21
 ```
 
@@ -114,13 +114,14 @@ Les nouveaux services (par exemple `job-offer-service/`) s'ajoutent **à la raci
 
 ## Démarrer avec Docker (le plus simple)
 
-Tout le back-end (Eureka, Config Server, Gateway, les 7 services, PostgreSQL et RabbitMQ) démarre avec une seule commande. Compter 1 à 2 minutes avant que tout soit visible dans Eureka.
+Tout le projet (Angular, Eureka, Config Server, Gateway, les 7 services, l'agent CV, PostgreSQL et RabbitMQ) démarre avec une seule commande. Compter 1 à 2 minutes avant que tout soit visible dans Eureka.
 
 ```bash
 ./mvnw package -DskipTests     # construit les .jar (Windows : .\mvnw.cmd package -DskipTests)
 docker compose up -d --build   # construit les images et lance les conteneurs en arrière-plan
 ```
 
+- L'application est sur **http://localhost:4200** (Angular servi par nginx). Pour développer avec `npm start`, arrêter d'abord ce conteneur : `docker compose stop frontend`.
 - La Gateway répond sur http://localhost:8080 et Eureka sur http://localhost:8761, comme en local.
 - Les conteneurs démarrent dans le bon ordre : la Gateway et auth-service attendent qu'Eureka, le Config Server et la base soient prêts (`healthcheck` + `depends_on`).
 - Dans Docker, `localhost` désigne le conteneur lui-même. Les services se trouvent donc par leur **nom** (`eureka-server`, `config-server`, `auth-db`) :
@@ -190,7 +191,17 @@ Sur la page d'une offre, le bouton **« Analyser mon CV pour cette offre »** (�
 - `candidate-service` vérifie le propriétaire du CV, lit l'offre dans `job-offer-service`, appelle `ai-cv-agent` et garde le rapport dans `candidate_db` (table `cv_analyses`, créée automatiquement). Le recruteur n'y a pas accès. Supprimer un CV supprime ses rapports.
 - Si `ai-cv-agent` est arrêté, l'analyse affiche une erreur, mais on peut toujours postuler.
 
-**Démonstration** avec les CV fictifs de [docs/demo](docs/demo) : analyser `cv-lina-v1.pdf` pour l'offre « Ingénieur Backend Java / Spring Boot » (50 %, RabbitMQ à préciser), puis `cv-lina-v2.docx` (83 %). `cv-scanne.pdf` montre le message pour un CV sans texte.
+- Pour chaque amélioration, le candidat peut **répondre** et copier une ligne de CV, dire **« Je n'ai pas cette expérience »** ou **ignorer** le conseil. Ses réponses ne sont pas enregistrées.
+- **Comparer deux versions** montre les critères gagnés, à améliorer et perdus. Si l'offre a changé entre-temps, l'application propose de relancer les deux analyses.
+
+**IA externe (facultative).** Elle sert seulement à améliorer le style de la ligne proposée. Le candidat doit cocher une case, et le fournisseur reçoit sa réponse, **jamais son CV**. Une proposition qui ajoute un chiffre ou un outil connu est refusée. En cas de refus ou de panne, la version locale est affichée. Pour l'activer, créer un fichier `.env` à la racine (ignoré par Git), puis relancer `docker compose up -d` :
+```
+AI_PROVIDER=gemini        # ou openai
+AI_API_KEY=votre-cle
+AI_MODEL=nom-du-modele    # voir la liste des modèles du fournisseur
+```
+
+**Démonstration** avec les CV fictifs de [docs/demo](docs/demo) : analyser `cv-lina-v1.pdf` pour l'offre « Ingénieur Backend Java / Spring Boot » (50 %, RabbitMQ à préciser), puis `cv-lina-v2.docx` (83 %), et cliquer sur « Comparer ». `cv-scanne.pdf` montre le message pour un CV sans texte.
 
 Docker Compose démarre l'agent tout seul. En local, et pour ses tests (Python 3.12) :
 ```bash

@@ -1,0 +1,50 @@
+@if (item(); as i) {
+<h3>{{ i.label }}</h3>
+@if (view() === 'ignored') {
+<p class="muted">Conseil ignoré. <button type="button" class="btn ghost" (click)="view.set('closed')">Afficher de nouveau</button></p>
+} @else {
+<p>L'offre demande : « {{ i.asked }} »<br>
+  @if (i.inCv) { Votre CV dit : « {{ i.inCv }} » } @else { Votre CV n'en parle pas. }</p>
+<p>{{ i.action }}</p>
+@if (i.question) { <p><strong>{{ i.question }}</strong></p> }
+<p class="row">
+  <button type="button" class="btn ghost" (click)="view.set('form')">Répondre</button>
+  <button type="button" class="btn ghost" (click)="view.set('none')">Je n'ai pas cette expérience</button>
+  <button type="button" class="btn ghost" (click)="view.set('ignored')">Ignorer</button>
+</p>
+@if (view() === 'none') {
+<p role="status">{{ i.ifNone || 'Ne l\'ajoutez pas à votre CV. Mettez en avant une expérience réelle proche de ce critère.' }}</p>
+}
+@if (view() === 'form') {
+<div class="grid2">
+  @if (detailed()) {
+  <label class="label">Où ? (projet, stage, cours)
+    <input class="field" maxlength="150" [value]="where()" (input)="where.set($any($event.target).value)"></label>
+  }
+  <label class="label">{{ detailed() ? 'Qu\'avez-vous fait exactement ?' : 'Quelle est l\'information exacte ?' }}
+    <input class="field" maxlength="500" [value]="what()" (input)="what.set($any($event.target).value)"></label>
+  @if (detailed()) {
+  <label class="label">Quel résultat ? (facultatif)
+    <input class="field" maxlength="300" [value]="result()" (input)="result.set($any($event.target).value)"></label>
+  }
+</div>
+@if (provider(); as name) {
+<p><label><input type="checkbox" [checked]="useAi()" (change)="useAi.set($any($event.target).checked)">
+  J'accepte d'envoyer cette réponse à {{ name }} pour améliorer le style.</label><br>
+  <span class="muted">Votre CV n'est pas envoyé. N'écrivez pas d'information personnelle dans la réponse.</span></p>
+}
+<p><button type="button" class="btn" [disabled]="what().trim().length < 3 || busy()" (click)="propose()">{{ busy() ? 'Patientez...' : 'Proposer une ligne de CV' }}</button></p>
+@if (proposal(); as p) {
+<label class="label">Ligne proposée, à relire et à modifier
+  <textarea #line class="field" rows="3" [value]="p.text" (input)="copied.set(false)"></textarea></label>
+<p class="muted">{{ p.mode === 'LOCAL' ? 'Version locale, sans IA externe.' : 'Version de ' + p.mode + '.' }} Elle reprend votre réponse, pas votre CV.
+  Le critère changera seulement quand la ligne sera dans le fichier importé.</p>
+@if (p.notice) { <p>{{ p.notice }}</p> }
+@if (p.warning) { <p class="error">{{ p.warning }}</p> }
+<p class="row"><button type="button" class="btn" (click)="copy(line.value)">Copier</button>
+  <span class="success" role="status">{{ copied() ? 'Copié. Collez la ligne dans votre CV.' : '' }}</span></p>
+}
+@if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+}
+}
+}

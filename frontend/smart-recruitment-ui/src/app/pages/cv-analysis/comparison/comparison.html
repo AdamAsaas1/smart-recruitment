@@ -1,0 +1,33 @@
+@if (history().length > 1) {
+<section class="panel">
+  <h2>Comparer deux versions de mon CV</h2>
+  <div class="grid2">
+    <label class="label">Avant
+      <select class="field" (change)="choose('before', +$any($event.target).value)">
+        @for (a of history(); track a.id) { <option [value]="a.id" [selected]="a.id === beforeId()">{{ a.cvFileName }} ({{ a.createdAt | date:'dd/MM HH:mm' }})</option> }
+      </select></label>
+    <label class="label">Après
+      <select class="field" (change)="choose('after', +$any($event.target).value)">
+        @for (a of history(); track a.id) { <option [value]="a.id" [selected]="a.id === afterId()">{{ a.cvFileName }} ({{ a.createdAt | date:'dd/MM HH:mm' }})</option> }
+      </select></label>
+  </div>
+  <p><button type="button" class="btn" [disabled]="busy() || beforeId() === afterId()" (click)="compare()">{{ busy() ? 'Patientez...' : 'Comparer' }}</button></p>
+  @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+  @if (result(); as r) {
+  @if (!r.comparable) {
+  <p role="status">L'offre ou la méthode d'analyse a changé depuis ces analyses : les comparer serait trompeur.</p>
+  <p><button type="button" class="btn ghost" [disabled]="busy()" (click)="reanalyze(r)">Relancer les deux analyses</button></p>
+  } @else {
+  @if (r.before.report.coverage.percent !== null && r.after.report.coverage.percent !== null) {
+  <p role="status"><strong>Couverture des critères de l'offre : {{ r.before.report.coverage.percent }} % → {{ r.after.report.coverage.percent }} %</strong></p>
+  }
+  @for (g of groups(); track g.title) {
+  <h3>{{ g.title }} ({{ g.items.length }})</h3>
+  @if (g.items.length) {
+  <ul>@for (c of g.items; track $index) { <li>{{ c.label }} : {{ c.before | label }}@if (c.before !== c.after) { → {{ c.after | label }} }</li> }</ul>
+  } @else { <p class="muted">Aucun.</p> }
+  }
+  }
+  }
+</section>
+}

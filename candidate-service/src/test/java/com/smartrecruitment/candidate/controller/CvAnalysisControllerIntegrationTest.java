@@ -85,6 +85,49 @@ class CvAnalysisControllerIntegrationTest {
     }
 
     @Test
+    void comparisonShowsGainsAndLossesOnTheSameOfferVersion() throws Exception {
+        long before = analysisWith("TO_CLARIFY", "DOCUMENTED", "NOT_MENTIONED");
+        long after = analysisWith("DOCUMENTED", "TO_CLARIFY", "NOT_MENTIONED");
+        compare("10", before, after).andExpect(status().isOk())
+                .andExpect(jsonPath("$.comparable").value(true))
+                .andExpect(jsonPath("$.documented[*].label").value("C0"))
+                .andExpect(jsonPath("$.lost[*].label").value("C1"))
+                .andExpect(jsonPath("$.remaining[*].label").value("C2"));
+        compare("20", before, after).andExpect(status().isNotFound());
+
+        // l'offre change : on propose de relancer au lieu de comparer
+        when(jobOfferClient.getOffer(3L)).thenReturn(new OfferDto(3L, "Offre 3", "Nouveau texte", "Atlas", "PUBLISHED", null));
+        compare("10", before, after).andExpect(jsonPath("$.comparable").value(false)).andExpect(jsonPath("$.documented").isEmpty());
+    }
+
+    @Test
+    void reformulationNeedsACandidateProfileAndAnAnswer() throws Exception {
+        when(agentClient.reformulate(any())).thenReturn(objectMapper.readTree("{\"text\":\"Projet : envoi\",\"mode\":\"LOCAL\"}"));
+        reformulate("10", "envoi").andExpect(status().isOk()).andExpect(jsonPath("$.mode").value("LOCAL"));
+        reformulate("10", "").andExpect(status().isBadRequest());
+        reformulate("99", "envoi").andExpect(status().isNotFound());
+    }
+
+    private ResultActions reformulate(String userId, String what) throws Exception {
+        return mockMvc.perform(post(ME + "/reformulations").header("X-User-Id", userId).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"criterion\":\"RabbitMQ\",\"what\":\"" + what + "\",\"where\":\"\",\"result\":\"\",\"useAi\":false}"));
+    }
+
+    private ResultActions compare(String userId, long before, long after) throws Exception {
+        return mockMvc.perform(get(ME + "/analyses/compare").param("before", "" + before).param("after", "" + after)
+                .header("X-User-Id", userId));
+    }
+
+    private long analysisWith(String... conclusions) throws Exception {
+        StringBuilder criteria = new StringBuilder();
+        for (int i = 0; i < conclusions.length; i++) {
+            criteria.append(i == 0 ? "" : ",").append("{\"label\":\"C").append(i).append("\",\"conclusion\":\"").append(conclusions[i]).append("\"}");
+        }
+        when(agentClient.analyze(any(), any())).thenReturn(objectMapper.readTree("{\"method\":\"m\",\"criteria\":[" + criteria + "]}"));
+        return objectMapper.readTree(analyze(10, 3).andReturn().getResponse().getContentAsString()).get("id").asLong();
+    }
+
+    @Test
     void deletingCvDeletesItsReports() throws Exception {
         analyze(10, 3).andExpect(status().isCreated());
         mockMvc.perform(delete(ME + "/cvs/{id}", cvId).header("X-User-Id", "10")).andExpect(status().isNoContent());

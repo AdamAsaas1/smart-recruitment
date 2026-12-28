@@ -23,6 +23,7 @@ describe('CvAnalysisPage', () => {
     http.expectOne('/api/jobs/3').flush({ id: 3, title: 'Dev', requiredSkills: [] });
     http.expectOne('/api/candidates/me/cvs').flush([{ id: 8, fileName: 'cv.pdf', uploadedAt: '2026-12-28T10:00:00Z' }]);
     http.expectOne('/api/candidates/me/analyses?offerId=3').flush([]);
+    http.expectOne('/api/candidates/me/assistant').flush({ name: null });
     return { fixture, http, page: fixture.componentInstance };
   }
   const answer = (http: HttpTestingController, percent: number | null) =>
@@ -56,5 +57,45 @@ describe('CvAnalysisPage', () => {
     http.expectOne('/api/candidates/me/analyses').flush({ message: 'Aucun texte lisible' }, { status: 422, statusText: 'Unprocessable Entity' });
     expect(page.error()).toBe('Aucun texte lisible');
     expect(page.loading()).toBe('');
+  });
+
+  it('propose une ligne modifiable sans envoyer la réponse à une IA', async () => {
+    const { fixture, http, page } = setup();
+    page.analyze();
+    http.expectOne('/api/candidates/me/analyses').flush({ id: 1, offerId: 3, cvId: 8, cvFileName: 'cv.pdf', createdAt: '2026-12-28T10:00:00Z',
+      report: { ...report(50), improvements: [{ label: 'Kafka', asked: 'Kafka', inCv: null, action: 'Ajoutez un exemple.', question: null, kind: 'SKILL', ifNone: 'Apprenez Kafka.' }] } });
+    await fixture.whenStable();
+    const html = fixture.nativeElement as HTMLElement;
+    const click = async (text: string) => {
+      [...html.querySelectorAll('button')].find(b => b.textContent?.includes(text))!.click();
+      await fixture.whenStable();
+    };
+    await click('pas cette expérience');
+    expect(html.textContent).toContain('Apprenez Kafka.');
+
+    await click('Répondre');
+    const what = html.querySelectorAll<HTMLInputElement>('app-improvement input')[1];
+    what.value = 'envoi avec Kafka';
+    what.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    await click('Proposer une ligne');
+    const request = http.expectOne('/api/candidates/me/reformulations');
+    expect(request.request.body).toEqual({ criterion: 'Kafka', what: 'envoi avec Kafka', where: '', result: '', useAi: false });
+    request.flush({ text: 'Envoi avec Kafka', mode: 'LOCAL', warning: null, notice: null });
+    await fixture.whenStable();
+    expect(html.querySelector('textarea')?.value).toBe('Envoi avec Kafka');
+  });
+
+  it('compare la dernière analyse avec celle du CV précédent', async () => {
+    const { fixture, http, page } = setup();
+    const analysis = (id: number, cvId: number) => ({ id, offerId: 3, cvId, cvFileName: `v${cvId}.pdf`, createdAt: '2026-12-28T10:00:00Z', report: report(50) });
+    page.history.set([analysis(3, 9), analysis(2, 9), analysis(1, 8)]);
+    await fixture.whenStable();
+    const html = fixture.nativeElement as HTMLElement;
+    [...html.querySelectorAll('button')].find(b => b.textContent === 'Comparer')!.click();
+    http.expectOne('/api/candidates/me/analyses/compare?before=1&after=3').flush({ before: analysis(1, 8), after: analysis(3, 9), comparable: true,
+      documented: [{ label: 'Docker', before: 'TO_CLARIFY', after: 'DOCUMENTED' }], remaining: [], lost: [] });
+    await fixture.whenStable();
+    expect(html.textContent).toContain('Docker : À préciser → Documenté');
   });
 });

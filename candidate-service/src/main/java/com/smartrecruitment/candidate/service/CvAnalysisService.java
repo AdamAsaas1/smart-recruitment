@@ -8,7 +8,9 @@ import com.smartrecruitment.candidate.client.JobOfferClient;
 import com.smartrecruitment.candidate.client.OfferDto;
 import com.smartrecruitment.candidate.dto.AnalysisDto;
 import com.smartrecruitment.candidate.dto.AnalysisRequest;
+import com.smartrecruitment.candidate.dto.ComparisonDto;
 import com.smartrecruitment.candidate.dto.RecommendedOfferDto;
+import com.smartrecruitment.candidate.dto.ReformulationRequest;
 import com.smartrecruitment.candidate.entity.CvAnalysis;
 import com.smartrecruitment.candidate.repository.CvAnalysisRepository;
 import feign.FeignException;
@@ -18,8 +20,10 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -27,6 +31,8 @@ import java.util.stream.Collectors;
 /** Analyses de CV du candidat connecté : une aide privée, sans effet sur ses candidatures. */
 @Service
 public class CvAnalysisService {
+
+    private static final List<String> RANK = List.of("NOT_MENTIONED", "TO_CLARIFY", "DOCUMENTED");
 
     private final CvDocumentService cvService;
     private final CvAnalysisRepository repository;
@@ -56,6 +62,7 @@ public class CvAnalysisService {
         analysis.setCvId(request.cvId());
         analysis.setCvFileName(cv.fileName());
         analysis.setCreatedAt(Instant.now());
+        analysis.setOfferVersion(offer.version());
         analysis.setReport(agentClient.analyze(cv.content(), offer).toString());
         return toDto(repository.save(analysis));
     }
@@ -71,6 +78,58 @@ public class CvAnalysisService {
 
     public void delete(Long userId, Long id) {
         repository.delete(owned(userId, id));
+    }
+
+    /** Compare deux analyses d'une même offre, seulement si elles ont utilisé les mêmes critères. */
+    public ComparisonDto compare(Long userId, Long beforeId, Long afterId) {
+        CvAnalysis first = owned(userId, beforeId);
+        CvAnalysis second = owned(userId, afterId);
+        if (!first.getOfferId().equals(second.getOfferId())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ces analyses concernent deux offres différentes");
+        }
+        AnalysisDto before = toDto(first);
+        AnalysisDto after = toDto(second);
+        String currentVersion = fromOffers(() -> jobOfferClient.getOffer(first.getOfferId())).version();
+        boolean sameOffer = currentVersion.equals(first.getOfferVersion()) && currentVersion.equals(second.getOfferVersion());
+        if (!sameOffer || !Objects.equals(before.report().path("method"), after.report().path("method"))) {
+            return new ComparisonDto(before, after, false, List.of(), List.of(), List.of());
+        }
+
+        Map<String, String> previous = new HashMap<>();
+        for (JsonNode criterion : before.report().path("criteria")) {
+            previous.put(key(criterion), criterion.path("conclusion").asText());
+        }
+        List<ComparisonDto.Change> documented = new ArrayList<>();
+        List<ComparisonDto.Change> lost = new ArrayList<>();
+        List<ComparisonDto.Change> remaining = new ArrayList<>();
+        for (JsonNode criterion : after.report().path("criteria")) {
+            String old = previous.getOrDefault(key(criterion), "NOT_MENTIONED");
+            String now = criterion.path("conclusion").asText();
+            ComparisonDto.Change change = new ComparisonDto.Change(criterion.path("label").asText(), old, now);
+            if (RANK.indexOf(now) < RANK.indexOf(old)) {
+                lost.add(change);
+            } else if (!now.equals("DOCUMENTED")) {
+                remaining.add(change);
+            } else if (!old.equals(now)) {
+                documented.add(change);
+            }
+        }
+        return new ComparisonDto(before, after, true, documented, remaining, lost);
+    }
+
+    public JsonNode assistant(Long userId) {
+        cvService.candidateOf(userId);
+        return agentClient.provider();
+    }
+
+    /** La réponse du candidat n'est ni enregistrée, ni écrite dans les logs. */
+    public JsonNode reformulate(Long userId, ReformulationRequest request) {
+        cvService.candidateOf(userId);
+        return agentClient.reformulate(request);
+    }
+
+    private static String key(JsonNode criterion) {
+        return criterion.path("kind").asText() + '|' + criterion.path("label").asText() + '|' + criterion.path("source").asText();
     }
 
     /** Offres ouvertes, de la mieux couverte à la moins bien couverte par ce CV. */

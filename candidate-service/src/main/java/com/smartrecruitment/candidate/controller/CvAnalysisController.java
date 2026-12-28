@@ -1,8 +1,11 @@
 package com.smartrecruitment.candidate.controller;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.smartrecruitment.candidate.dto.AnalysisDto;
 import com.smartrecruitment.candidate.dto.AnalysisRequest;
+import com.smartrecruitment.candidate.dto.ComparisonDto;
 import com.smartrecruitment.candidate.dto.RecommendedOfferDto;
+import com.smartrecruitment.candidate.dto.ReformulationRequest;
 import com.smartrecruitment.candidate.service.CvAnalysisService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -34,6 +37,24 @@ public class CvAnalysisController {
     @Operation(summary = "Mes analyses pour une offre")
     public List<AnalysisDto> list(@RequestHeader("X-User-Id") Long userId, @RequestParam Long offerId) {
         return analysisService.list(userId, offerId);
+    }
+
+    @GetMapping("/analyses/compare")
+    @Operation(summary = "Comparer deux de mes analyses d'une même offre")
+    public ComparisonDto compare(@RequestHeader("X-User-Id") Long userId, @RequestParam Long before, @RequestParam Long after) {
+        return analysisService.compare(userId, before, after);
+    }
+
+    @GetMapping("/assistant")
+    @Operation(summary = "Fournisseur d'IA externe configuré (name = null si aucun)")
+    public JsonNode assistant(@RequestHeader("X-User-Id") Long userId) {
+        return analysisService.assistant(userId);
+    }
+
+    @PostMapping("/reformulations")
+    @Operation(summary = "Transformer ma réponse en ligne de CV")
+    public JsonNode reformulate(@RequestHeader("X-User-Id") Long userId, @Valid @RequestBody ReformulationRequest request) {
+        return analysisService.reformulate(userId, request);
     }
 
     @GetMapping("/analyses/{id}")

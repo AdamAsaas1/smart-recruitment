@@ -3,6 +3,7 @@ package com.smartrecruitment.candidate.client;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.smartrecruitment.candidate.dto.ReformulationRequest;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpStatus;
@@ -17,6 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.function.Supplier;
 
 /** Appelle ai-cv-agent, le service Python qui lit le CV et le compare aux offres. */
 @Component
@@ -42,6 +44,16 @@ public class CvAgentClient {
         return call("/match", cv, "offers", offers);
     }
 
+    /** Nom du fournisseur d'IA externe configuré, ou null. */
+    public JsonNode provider() {
+        return send(() -> restClient.get().uri("/provider").retrieve().body(JsonNode.class));
+    }
+
+    public JsonNode reformulate(ReformulationRequest request) {
+        return send(() -> restClient.post().uri("/reformulate").contentType(MediaType.APPLICATION_JSON)
+                .body(request).retrieve().body(JsonNode.class));
+    }
+
     private JsonNode call(String path, byte[] cv, String field, Object value) {
         LinkedMultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
         // le vrai nom du fichier contient souvent celui du candidat : il n'est pas transmis
@@ -53,15 +65,23 @@ public class CvAgentClient {
         });
         try {
             body.add(field, objectMapper.writeValueAsString(value));
-            JsonNode result = restClient.post().uri(path).contentType(MediaType.MULTIPART_FORM_DATA)
-                    .body(body).retrieve().body(JsonNode.class);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Offre non convertible en JSON", e);
+        }
+        return send(() -> restClient.post().uri(path).contentType(MediaType.MULTIPART_FORM_DATA)
+                .body(body).retrieve().body(JsonNode.class));
+    }
+
+    private JsonNode send(Supplier<JsonNode> request) {
+        try {
+            JsonNode result = request.get();
             if (result == null) {
                 throw unavailable();
             }
             return result;
         } catch (HttpClientErrorException.UnprocessableEntity e) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, unreadableReason(e));
-        } catch (RestClientException | JsonProcessingException e) {
+        } catch (RestClientException e) {
             throw unavailable();
         }
     }

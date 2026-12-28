@@ -83,6 +83,9 @@
 | POST | `/api/candidates/me/analyses` | CANDIDATE | Analyser un de ses CV pour une offre (`{offerId, cvId}`) |
 | GET | `/api/candidates/me/analyses?offerId=` | CANDIDATE | Ses analyses pour une offre |
 | GET, DELETE | `/api/candidates/me/analyses/{id}` | CANDIDATE | Relire ou supprimer une analyse |
+| GET | `/api/candidates/me/analyses/compare?before=&after=` | CANDIDATE | Comparer deux analyses d'une même offre |
+| GET | `/api/candidates/me/assistant` | CANDIDATE | IA externe configurée, ou `null` |
+| POST | `/api/candidates/me/reformulations` | CANDIDATE | Transformer une réponse en ligne de CV |
 | GET | `/api/candidates/me/cvs/{cvId}/recommended-offers` | CANDIDATE | Offres ouvertes triées par couverture |
 
 ### application-service (Chafiq)

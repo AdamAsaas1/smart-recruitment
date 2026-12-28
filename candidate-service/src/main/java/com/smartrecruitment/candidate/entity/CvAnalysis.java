@@ -31,6 +31,9 @@ public class CvAnalysis {
     @Column(nullable = false, columnDefinition = "text")
     private String report;
 
+    // empreinte du texte de l'offre au moment de l'analyse
+    private String offerVersion;
+
     public Long getId() { return id; }
     public Long getCandidateId() { return candidateId; }
     public void setCandidateId(Long candidateId) { this.candidateId = candidateId; }
@@ -42,6 +45,8 @@ public class CvAnalysis {
     public void setCvFileName(String cvFileName) { this.cvFileName = cvFileName; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
+    public String getOfferVersion() { return offerVersion; }
+    public void setOfferVersion(String offerVersion) { this.offerVersion = offerVersion; }
     public String getReport() { return report; }
     public void setReport(String report) { this.report = report; }
 }

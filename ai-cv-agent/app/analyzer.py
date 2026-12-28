@@ -483,9 +483,26 @@ def analyze(cv_text: str, offer: dict, today: date | None = None) -> dict:
     rows = [{"label": c.label, "source": c.source, "kind": c.kind, "priority": c.priority, **asdict(f)} for c, f in zip(criteria, findings)]
     order = {REQUIRED: 0, UNSPECIFIED: 1, PREFERRED: 2}
     weak = sorted((r for r in rows if r["conclusion"] != DOCUMENTED), key=lambda r: (order[r["priority"]], r["conclusion"] == TO_CLARIFY))
-    improvements = [{"label": r["label"], "asked": r["source"], "inCv": r["quote"], "action": r["advice"], "question": r["question"]} for r in weak[:3]]
+    improvements = [{"label": r["label"], "asked": r["source"], "inCv": r["quote"], "action": r["advice"], "question": r["question"],
+                     "kind": r["kind"], "ifNone": _if_none(r, cv)} for r in weak[:3]]
     return {"mode": "LOCAL", "method": METHOD_VERSION, "summary": _summary(rows, coverage, weak), "coverage": coverage,
             "limits": limits, "notes": notes, "criteria": rows, "improvements": improvements, "notEvaluated": ignored}
+
+
+def _if_none(row: dict, cv: Cv) -> str:
+    """Conseil quand le candidat répond « Je n'ai pas cette expérience »."""
+    label = row["label"]
+    if row["kind"] == "SKILL":
+        names = [name for _, _, name, _ in find_skills(label)]
+        close = next((o for n in names for o in [*neighbours(n), *IMPLIED_BY.get(n, [])] if o in cv.skills), None)
+        real = f"Mettez plutôt en avant votre pratique de {close}, déjà citée dans votre CV. " if close else ""
+        return f"{real}Pour apprendre {label} : suivez un tutoriel, réalisez un petit projet, puis ajoutez-le à votre CV une fois terminé."
+    return {
+        "EXPERIENCE": "N'ajoutez pas de durée fausse. Mettez en avant vos stages, alternances et projets proches de ce poste, avec leurs dates.",
+        "DEGREE": "Gardez votre diplôme réel. Mettez en avant vos projets et vos stages, et la formation que vous préparez s'il y en a une.",
+        "LANGUAGE": "Indiquez votre niveau réel. Un test de niveau ou un cours régulier vous aidera à le faire évoluer.",
+        "CERTIFICATION": "Ne la citez pas. Si elle vous intéresse, vous pourrez l'ajouter une fois obtenue.",
+    }[row["kind"]]
 
 
 def _summary(rows: list[dict], coverage: dict, weak: list[dict]) -> str:

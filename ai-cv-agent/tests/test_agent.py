@@ -101,6 +101,7 @@ def test_conclusions():
     assert c["documented"] + c["toClarify"] + c["notMentioned"] == c["total"] == len(report["criteria"])
     assert c["percent"] == round(100 * c["documented"] / c["total"])
     assert len(report["improvements"]) == 3 and report["improvements"][0]["label"] == "RabbitMQ"
+    assert "Kafka" in report["improvements"][0]["ifNone"]
 
 
 def test_overlapping_periods_count_once():

@@ -64,19 +64,11 @@
 <section class="panel" #advice [hidden]="!a.report.improvements.length">
   <h2>Mes améliorations prioritaires</h2>
   <ol>
-    @for (i of a.report.improvements; track $index) {
-    <li>
-      <h3>{{ i.label }}</h3>
-      <p>L'offre demande : « {{ i.asked }} »<br>
-        @if (i.inCv) { Votre CV dit : « {{ i.inCv }} » } @else { Votre CV n'en parle pas. }</p>
-      <p>{{ i.action }}</p>
-      @if (i.question) { <p><strong>À vous demander :</strong> {{ i.question }}</p> }
-    </li>
-    }
+    @for (i of a.report.improvements; track i) { <li><app-improvement [item]="i" [provider]="provider()" /></li> }
   </ol>
   <p class="muted">Ajoutez seulement ce qui est vrai. Le critère changera quand l'information sera dans le fichier.</p>
 </section>
-<p class="muted">Analyse locale par règles : votre CV n'est envoyé à aucun service extérieur. Elle peut se tromper, relisez les extraits.
+<p class="muted">Analyse locale par règles : votre CV n'est jamais envoyé à un service extérieur. Elle peut se tromper, relisez les extraits.
   <button type="button" class="btn danger" (click)="remove(a)">Supprimer cette analyse</button></p>
 } @else {
 <section class="panel">
@@ -125,4 +117,5 @@
 </section>
 }
 }
+<app-comparison [history]="history()" [offerId]="offerId" (reanalyzed)="loadHistory()" />
 } @else if (!error()) { <p>Chargement...</p> }

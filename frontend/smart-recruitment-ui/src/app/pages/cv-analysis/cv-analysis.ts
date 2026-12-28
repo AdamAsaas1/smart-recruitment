@@ -3,9 +3,11 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Api, Cv, CvAnalysis, JobOffer, errorMessage } from '../../core/api';
 import { LabelPipe } from '../../core/labels';
+import { ComparisonPanel } from './comparison/comparison';
+import { ImprovementCard } from './improvement/improvement';
 
 /** Compare un CV à une offre. Facultatif : n'envoie jamais de candidature. */
-@Component({ selector: 'app-cv-analysis', imports: [RouterLink, DatePipe, LabelPipe], templateUrl: './cv-analysis.html', styleUrl: './cv-analysis.css' })
+@Component({ selector: 'app-cv-analysis', imports: [RouterLink, DatePipe, LabelPipe, ComparisonPanel, ImprovementCard], templateUrl: './cv-analysis.html', styleUrl: './cv-analysis.css' })
 export class CvAnalysisPage {
   private api = inject(Api);
   protected offerId = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
@@ -19,6 +21,7 @@ export class CvAnalysisPage {
   current = signal<CvAnalysis | null>(null);
   loading = signal<'' | 'upload' | 'analysis'>('');
   error = signal('');
+  provider = signal<string | null>(null);
 
   constructor() {
     this.api.offer(this.offerId).subscribe({
@@ -26,7 +29,7 @@ export class CvAnalysisPage {
       error: err => this.error.set(err.status === 404 ? 'Cette offre n\'existe pas.' : errorMessage(err, 'Impossible de charger l\'offre.'))
     });
     this.api.myCvs().subscribe({
-      next: cvs => { this.cvs.set(cvs); this.selectedCvId.set(cvs[0]?.id ?? null); this.loadHistory(); },
+      next: cvs => { this.cvs.set(cvs); this.selectedCvId.set(cvs[0]?.id ?? null); this.loadHistory(); this.loadProvider(); },
       error: err => err.status === 404 ? this.noProfile.set(true) : this.error.set(errorMessage(err, 'Impossible de charger vos CV.'))
     });
   }
@@ -79,10 +82,17 @@ export class CvAnalysisPage {
     });
   }
 
-  private loadHistory(): void {
+  protected loadHistory(): void {
     this.api.myAnalyses(this.offerId).subscribe({
       next: list => this.history.set(list),
       error: err => this.error.set(errorMessage(err, 'Impossible de charger vos analyses.'))
+    });
+  }
+
+  private loadProvider(): void {
+    this.api.assistant().subscribe({
+      next: assistant => this.provider.set(assistant.name),
+      error: () => {} // sans fournisseur, la reformulation locale suffit
     });
   }
 }
