@@ -37,10 +37,17 @@ class RecruiterControllerTest {
                 }
                 """;
         mockMvc.perform(post("/api/companies")
+                        .header("X-User-Role", "RECRUITER")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(companyJson))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(1));
+
+        mockMvc.perform(post("/api/companies")
+                        .header("X-User-Role", "CANDIDATE")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(companyJson))
+                .andExpect(status().isForbidden());
 
         String recruiterJson = """
                 {
@@ -53,6 +60,7 @@ class RecruiterControllerTest {
                 """;
         mockMvc.perform(post("/api/recruiters")
                         .header("X-User-Id", "42")
+                        .header("X-User-Role", "RECRUITER")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(recruiterJson))
                 .andExpect(status().isCreated())

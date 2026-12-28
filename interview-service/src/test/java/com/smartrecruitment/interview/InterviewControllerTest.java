@@ -51,14 +51,22 @@ class InterviewControllerTest {
                 """.formatted(slot);
 
         mockMvc.perform(post("/api/interviews")
+                        .header("X-User-Role", "RECRUITER")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("SCHEDULED"));
 
         mockMvc.perform(post("/api/interviews")
+                        .header("X-User-Role", "RECRUITER")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json))
                 .andExpect(status().isConflict());
+
+        mockMvc.perform(post("/api/interviews")
+                        .header("X-User-Role", "CANDIDATE")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isForbidden());
     }
 }

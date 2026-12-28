@@ -1,5 +1,6 @@
 package com.smartrecruitment.recruiter.controller;
 
+import com.smartrecruitment.common.security.RoleChecker;
 import com.smartrecruitment.recruiter.entity.Company;
 import com.smartrecruitment.recruiter.entity.RecruiterProfile;
 import com.smartrecruitment.recruiter.repository.CompanyRepository;
@@ -35,7 +36,10 @@ public class RecruiterController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public RecruiterProfile create(@RequestHeader("X-User-Id") Long userId, @Valid @RequestBody RecruiterRequest req) {
+    public RecruiterProfile create(@RequestHeader("X-User-Id") Long userId,
+                                   @RequestHeader(RoleChecker.ROLE_HEADER) String role,
+                                   @Valid @RequestBody RecruiterRequest req) {
+        RoleChecker.requireRecruiter(role);
         RecruiterProfile profile = new RecruiterProfile();
         profile.setUserId(userId);
         profile.setFirstName(req.firstName());

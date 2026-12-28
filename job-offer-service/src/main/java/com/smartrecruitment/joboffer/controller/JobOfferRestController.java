@@ -1,5 +1,6 @@
 package com.smartrecruitment.joboffer.controller;
 
+import com.smartrecruitment.common.security.RoleChecker;
 import com.smartrecruitment.joboffer.entity.JobOffer;
 import com.smartrecruitment.joboffer.entity.JobOfferDailyReport;
 import com.smartrecruitment.joboffer.repository.JobOfferDailyReportRepository;
@@ -37,7 +38,8 @@ public class JobOfferRestController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public JobOffer create(@RequestBody JobOfferService.JobOfferInput input) {
+    public JobOffer create(@RequestHeader(RoleChecker.ROLE_HEADER) String role, @RequestBody JobOfferService.JobOfferInput input) {
+        RoleChecker.requireRecruiter(role);
         return service.create(input);
     }
 
@@ -52,17 +54,20 @@ public class JobOfferRestController {
     }
 
     @PatchMapping("/{id}/publish")
-    public JobOffer publish(@PathVariable Long id) {
+    public JobOffer publish(@RequestHeader(RoleChecker.ROLE_HEADER) String role, @PathVariable Long id) {
+        RoleChecker.requireRecruiter(role);
         return service.publish(id);
     }
 
     @PatchMapping("/{id}/close")
-    public JobOffer close(@PathVariable Long id) {
+    public JobOffer close(@RequestHeader(RoleChecker.ROLE_HEADER) String role, @PathVariable Long id) {
+        RoleChecker.requireRecruiter(role);
         return service.close(id);
     }
 
     @PostMapping("/batch/expire")
-    public Map<String, Object> triggerExpirationBatch() throws Exception {
+    public Map<String, Object> triggerExpirationBatch(@RequestHeader(RoleChecker.ROLE_HEADER) String role) throws Exception {
+        RoleChecker.requireRecruiter(role);
         JobExecution exec = jobLauncher.run(
                 expireJobOffersJob,
                 new JobParametersBuilder().addLong("timestamp", System.currentTimeMillis()).toJobParameters()
@@ -71,7 +76,8 @@ public class JobOfferRestController {
     }
 
     @GetMapping("/reports")
-    public List<JobOfferDailyReport> getReports() {
+    public List<JobOfferDailyReport> getReports(@RequestHeader(RoleChecker.ROLE_HEADER) String role) {
+        RoleChecker.requireRecruiter(role);
         return reportRepository.findAll();
     }
 }
