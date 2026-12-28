@@ -115,11 +115,17 @@ services:
     depends_on: *service-depends
     restart: on-failure
 
+  # analyse de CV : aucun port publié, seul candidate-service l'appelle
+  ai-cv-agent:
+    build: ./ai-cv-agent
+    restart: on-failure
+
   candidate-service:
     build: ./candidate-service
     environment:
       <<: *service-env
       SPRING_DATASOURCE_URL: jdbc:postgresql://services-db:5432/candidate_db
+      APP_AGENT_URL: http://ai-cv-agent:8000
     volumes:
       - cv-data:/app/uploads
     depends_on: *service-depends

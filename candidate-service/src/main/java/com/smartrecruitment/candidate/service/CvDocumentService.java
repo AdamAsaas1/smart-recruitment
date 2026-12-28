@@ -4,6 +4,7 @@ import com.smartrecruitment.candidate.dto.CvDto;
 import com.smartrecruitment.candidate.entity.Candidate;
 import com.smartrecruitment.candidate.entity.CvDocument;
 import com.smartrecruitment.candidate.repository.CandidateRepository;
+import com.smartrecruitment.candidate.repository.CvAnalysisRepository;
 import com.smartrecruitment.candidate.repository.CvDocumentRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -32,13 +33,16 @@ public class CvDocumentService {
 
     private final CvDocumentRepository cvRepository;
     private final CandidateRepository candidateRepository;
+    private final CvAnalysisRepository analysisRepository;
     private final Path versionsDir;
 
     public CvDocumentService(CvDocumentRepository cvRepository,
                              CandidateRepository candidateRepository,
+                             CvAnalysisRepository analysisRepository,
                              @Value("${app.cv.upload-dir:uploads/cv}") String uploadDir) {
         this.cvRepository = cvRepository;
         this.candidateRepository = candidateRepository;
+        this.analysisRepository = analysisRepository;
         this.versionsDir = Paths.get(uploadDir).toAbsolutePath().normalize().resolve("versions");
     }
 
@@ -80,6 +84,7 @@ public class CvDocumentService {
     /** Un CV déjà envoyé disparaît de la liste du candidat, mais le recruteur garde le document reçu. */
     public void delete(Long userId, Long cvId) {
         CvDocument cv = ownedCv(userId, cvId);
+        analysisRepository.deleteAll(analysisRepository.findByCvId(cvId)); // les rapports citent le CV
         if (cv.isSubmitted()) {
             cv.setHidden(true);
             cvRepository.save(cv);
@@ -120,7 +125,7 @@ public class CvDocumentService {
         }
     }
 
-    private Candidate candidateOf(Long userId) {
+    Candidate candidateOf(Long userId) {
         return candidateRepository.findByUserId(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Créez d'abord votre profil candidat"));
     }

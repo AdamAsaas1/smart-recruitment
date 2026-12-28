@@ -27,3 +27,6 @@ eureka:
 app:
   cv:
     upload-dir: uploads/cv
+  # service interne d'analyse de CV (dossier ai-cv-agent)
+  agent:
+    url: http://localhost:8000

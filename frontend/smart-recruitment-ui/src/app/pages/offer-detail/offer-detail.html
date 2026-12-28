@@ -14,7 +14,10 @@
   } @else if (o.status !== 'PUBLISHED') {
   <p class="muted">Cette offre n'accepte plus de candidatures.</p>
   } @else if (!auth.isLoggedIn() || auth.hasRole('CANDIDATE')) {
-  @if (!applying()) { <button type="button" class="btn" (click)="startApply()">Postuler</button> }
+  <div class="row">
+    @if (!applying()) { <button type="button" class="btn" (click)="startApply()">Postuler</button> }
+    <a class="btn ghost" [routerLink]="['/offres', o.id, 'analyse']">Analyser mon CV pour cette offre</a>
+  </div>
   }
   @if (noProfile()) {
   <p>Avant de postuler, <a routerLink="/profil" [queryParams]="{ returnUrl: '/offres/' + o.id }">créez votre profil candidat</a>.</p>

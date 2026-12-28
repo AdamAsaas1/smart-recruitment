@@ -1,0 +1,128 @@
+<p><a [routerLink]="['/offres', offerId]">← Retour à l'offre</a></p>
+@if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+@if (offer(); as o) {
+@if (current(); as a) {
+<section class="panel">
+  <h1>Analyse de mon CV</h1>
+  <p class="muted">{{ o.title }} · {{ o.companyName }}<br>CV : {{ a.cvFileName }} · {{ a.createdAt | date:'dd/MM/yyyy HH:mm' }}</p>
+  <p>{{ a.report.summary }}</p>
+  @for (text of a.report.limits; track text) { <p class="notice">{{ text }}</p> }
+  @for (text of a.report.notes; track text) { <p class="notice">{{ text }}</p> }
+
+  @if (a.report.coverage; as c) {
+  @if (c.percent !== null) {
+  <h2>Couverture des critères de l'offre : {{ c.percent }} %</h2>
+  <div class="bar" aria-hidden="true">
+    <span class="DOCUMENTED" [style.flex-grow]="c.documented"></span>
+    <span class="TO_CLARIFY" [style.flex-grow]="c.toClarify"></span>
+    <span class="NOT_MENTIONED" [style.flex-grow]="c.notMentioned"></span>
+  </div>
+  }
+  <p class="row">
+    <span class="state DOCUMENTED">{{ c.documented }} documenté(s)</span>
+    <span class="state TO_CLARIFY">{{ c.toClarify }} à préciser</span>
+    <span class="state NOT_MENTIONED">{{ c.notMentioned }} non mentionné(s)</span>
+  </p>
+  @if (c.percent !== null) {
+  <p class="muted">Calcul : {{ c.documented }} critère(s) documenté(s) sur {{ c.total }}. Ce pourcentage ne mesure pas vos chances d'être recruté, et le recruteur ne le voit pas.</p>
+  }
+  }
+  <p class="row">
+    <a class="btn" [routerLink]="['/offres', o.id]" [queryParams]="{ cv: a.cvId }">Postuler avec ce CV</a>
+    @if (a.report.improvements.length) { <button type="button" class="btn ghost" (click)="scrollTo(advice)">Améliorer mon CV</button> }
+    <button type="button" class="btn ghost" (click)="newVersion()">Importer une nouvelle version</button>
+  </p>
+</section>
+
+@if (a.report.criteria.length) {
+<section class="panel">
+  <h2>Critère par critère</h2>
+  <p class="muted">« Non mentionné » veut dire que votre CV n'en parle pas, pas que vous n'avez pas cette compétence.</p>
+  <table>
+    <thead><tr><th>Critère de l'offre</th><th>Extrait de votre CV</th><th>Conclusion</th><th>Conseil</th></tr></thead>
+    <tbody>
+      @for (c of a.report.criteria; track $index) {
+      <tr>
+        <td><strong>{{ c.label }}</strong><br><span class="muted">{{ c.priority | label }}</span>
+          @if (c.source !== c.label) { <br><span class="muted">Offre : « {{ c.source }} »</span> }</td>
+        <td data-label="Extrait de votre CV">@if (c.quote) { « {{ c.quote }} » } @else { <span class="muted">Aucun passage trouvé</span> }</td>
+        <td data-label="Conclusion"><span class="state" [class]="c.conclusion">{{ c.conclusion | label }}</span></td>
+        <td data-label="Conseil">{{ c.advice }}</td>
+      </tr>
+      }
+    </tbody>
+  </table>
+  @if (a.report.notEvaluated.length) {
+  <details><summary>Phrases de l'offre non évaluées ({{ a.report.notEvaluated.length }})</summary>
+    <p class="muted">Elles ne comptent pas dans le calcul. Relisez-les vous-même.</p>
+    <ul>@for (text of a.report.notEvaluated; track $index) { <li>{{ text }}</li> }</ul>
+  </details>
+  }
+</section>
+}
+
+<section class="panel" #advice [hidden]="!a.report.improvements.length">
+  <h2>Mes améliorations prioritaires</h2>
+  <ol>
+    @for (i of a.report.improvements; track $index) {
+    <li>
+      <h3>{{ i.label }}</h3>
+      <p>L'offre demande : « {{ i.asked }} »<br>
+        @if (i.inCv) { Votre CV dit : « {{ i.inCv }} » } @else { Votre CV n'en parle pas. }</p>
+      <p>{{ i.action }}</p>
+      @if (i.question) { <p><strong>À vous demander :</strong> {{ i.question }}</p> }
+    </li>
+    }
+  </ol>
+  <p class="muted">Ajoutez seulement ce qui est vrai. Le critère changera quand l'information sera dans le fichier.</p>
+</section>
+<p class="muted">Analyse locale par règles : votre CV n'est envoyé à aucun service extérieur. Elle peut se tromper, relisez les extraits.
+  <button type="button" class="btn danger" (click)="remove(a)">Supprimer cette analyse</button></p>
+} @else {
+<section class="panel">
+  <h1>Analyser mon CV pour cette offre</h1>
+  <p><strong>{{ o.title }}</strong> <span class="muted">· {{ o.companyName }}</span></p>
+  <div class="row">@for (s of o.requiredSkills; track s) { <span class="tag">{{ s }}</span> }</div>
+  <p class="muted">L'analyse est facultative et privée. Elle n'envoie aucune candidature.</p>
+  @if (noProfile()) {
+  <p>Avant d'importer un CV, <a routerLink="/profil" [queryParams]="{ returnUrl: '/offres/' + o.id + '/analyse' }">créez votre profil candidat</a>.</p>
+  } @else {
+  <h2>Choisir le CV</h2>
+  <ul class="list">
+    @for (cv of cvs(); track cv.id) {
+    <li><label><input type="radio" name="cv" [checked]="cv.id === selectedCvId()" [disabled]="!!loading()" (change)="selectedCvId.set(cv.id)"> {{ cv.fileName }}
+      <span class="muted">({{ cv.uploadedAt | date:'dd/MM/yyyy HH:mm' }})</span></label></li>
+    } @empty { <li>Aucun CV enregistré.</li> }
+  </ul>
+  <label class="label">Importer un CV (PDF ou DOCX, 10 Mo maximum)
+    <input #file class="field" type="file" accept=".pdf,.docx" [disabled]="!!loading()" (change)="upload(file)">
+  </label>
+  <p class="row">
+    <button type="button" class="btn" [disabled]="!selectedCv() || !!loading()" (click)="analyze()">Lancer l'analyse</button>
+    <span role="status">
+      @if (loading() === 'analysis') { Analyse de « {{ selectedCv()?.fileName }} » en cours... }
+      @else if (loading() === 'upload') { Import en cours... }
+      @else if (selectedCv(); as cv) { CV choisi : {{ cv.fileName }} }
+    </span>
+  </p>
+  }
+</section>
+@if (history().length) {
+<section class="panel">
+  <h2>Mes analyses pour cette offre</h2>
+  <ul class="list">
+    @for (a of history(); track a.id) {
+    <li class="row between">
+      <span>{{ a.cvFileName }} <span class="muted">({{ a.createdAt | date:'dd/MM/yyyy HH:mm' }})</span>
+        @if (a.report.coverage.percent !== null) { · {{ a.report.coverage.percent }} % }</span>
+      <span class="row">
+        <button type="button" class="btn ghost" (click)="open(a)">Ouvrir</button>
+        <button type="button" class="btn danger" (click)="remove(a)">Supprimer</button>
+      </span>
+    </li>
+    }
+  </ul>
+</section>
+}
+}
+} @else if (!error()) { <p>Chargement...</p> }

@@ -9,7 +9,7 @@ describe('OfferDetail', () => {
     localStorage.setItem('token', `x.${btoa(JSON.stringify({ role: 'CANDIDATE', exp: Date.now() / 1000 + 60 }))}.y`);
     TestBed.configureTestingModule({
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
-        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '3' }) } } }]
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '3' }), queryParamMap: convertToParamMap({}) } } }]
     });
     const page = TestBed.createComponent(OfferDetail).componentInstance;
     const http = TestBed.inject(HttpTestingController);

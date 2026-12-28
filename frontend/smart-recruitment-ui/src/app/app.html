@@ -4,6 +4,7 @@
     <a routerLink="/offres" routerLinkActive="active">Offres</a>
     @if (auth.isLoggedIn()) {
     @if (auth.hasRole('CANDIDATE')) {
+    <a routerLink="/recommandations" routerLinkActive="active">Offres pour moi</a>
     <a routerLink="/profil" routerLinkActive="active">Profil et CV</a>
     <a routerLink="/candidatures" routerLinkActive="active">Mes candidatures</a>
     }

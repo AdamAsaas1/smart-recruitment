@@ -22,7 +22,8 @@ Encadrant : Pr. BAKKALI YEDRI Othman
 | `candidate-service`, `application-service` (OpenFeign + Resilience4J) | 🔜 À faire | Chafiq MOUYAH |
 | `interview-service`, `notification-service` (RabbitMQ) | 🔜 À faire | Nizar BELKHADIRE |
 | Angular : connexion (formulaire réactif), intercepteur JWT, guard, page « Mon compte » | ✅ Fait | Adam ASAAS |
-| Angular : pages des offres, candidatures, entretiens, notifications | 🔜 À faire | Toute l'équipe |
+| Angular : pages des offres, candidatures, entretiens, notifications | ✅ Fait | Toute l'équipe |
+| Analyse de CV pour une offre et offres recommandées (`ai-cv-agent` + `candidate-service` + Angular) | ✅ Fait | Chafiq MOUYAH, Adam ASAAS |
 | Docker Compose : un `Dockerfile` par service + `docker-compose.yml` (Eureka, Config, Gateway, auth-service, PostgreSQL) | ✅ Fait | Adam ASAAS |
 | Docker Compose : 6 services métier, RabbitMQ et une base par service | ✅ Fait | Adam ASAAS |
 | Collection Postman | 🔜 À faire | Toute l'équipe |
@@ -44,6 +45,8 @@ flowchart LR
 
     APP -. OpenFeign + Resilience4J .-> JOB
     APP -. OpenFeign + Resilience4J .-> CAN
+    CAN -. OpenFeign .-> JOB
+    CAN -. CV + offre .-> AGENT[ai-cv-agent :8000]
     APP == événements ==> MQ[(RabbitMQ)]
     INT == événements ==> MQ
     MQ == notification.queue ==> NOT
@@ -77,6 +80,7 @@ smart-recruitment/
 │       ├── entity/       User, Role              (la table users)
 │       ├── dto/          RegisterRequest, LoginRequest, LoginResponse, UserResponse
 │       └── config/       PasswordConfig          (BCrypt)
+├── ai-cv-agent/        analyse de CV en Python (FastAPI), appelée seulement par candidate-service
 ├── frontend/
 │   └── smart-recruitment-ui/   application Angular 22 (port 4200)
 ├── docs/               cahier des charges, UML, contrats d'API, planning, rapport
@@ -103,6 +107,7 @@ Les nouveaux services (par exemple `job-offer-service/`) s'ajoutent **à la raci
 | application-service | 8085 | `application_db` | `APPLICATION-SERVICE` | ✅ |
 | interview-service | 8086 | `interview_db` | `INTERVIEW-SERVICE` | ✅ |
 | notification-service | 8087 | `notification_db` | `NOTIFICATION-SERVICE` | ✅ |
+| ai-cv-agent (Python, interne) | 8000 | – | – | ✅ |
 | PostgreSQL (Docker) | 5433 | – | – | ✅ |
 | RabbitMQ | 5672 / 15672 (interface web dans Docker Compose : 15673) | – | – | ✅ |
 | Angular | 4200 | – | – | ✅ |
@@ -174,6 +179,26 @@ Le fichier `proxy.conf.json` transmet les appels `/api/...` d'Angular (port 4200
 - Config Server : http://localhost:8888/auth-service/default (on doit voir `jwt.secret` et `jwt.expiration`)
 
 Juste après le démarrage, la Gateway peut répondre `503` pendant environ 30 secondes : c'est le temps qu'elle récupère la liste des services auprès d'Eureka.
+
+## Analyse de CV
+
+Sur la page d'une offre, le bouton **« Analyser mon CV pour cette offre »** (à côté de « Postuler ») compare un CV PDF ou DOCX aux critères de l'offre. Le menu **« Offres pour moi »** classe les offres ouvertes pour un CV.
+
+- Chaque critère est **documenté** (le CV montre un usage), **à préciser** (cité sans exemple, sans niveau ou sans durée) ou **non mentionné**. Le passage exact du CV est affiché.
+- **Couverture = critères documentés / critères évaluables.** Ce n'est pas une probabilité d'être recruté. Si l'offre a moins de 3 critères ou si le CV est presque vide, aucun pourcentage n'est affiché.
+- L'analyse est faite **par des règles, dans notre serveur** : aucune clé d'API, aucun envoi à un fournisseur d'IA.
+- `candidate-service` vérifie le propriétaire du CV, lit l'offre dans `job-offer-service`, appelle `ai-cv-agent` et garde le rapport dans `candidate_db` (table `cv_analyses`, créée automatiquement). Le recruteur n'y a pas accès. Supprimer un CV supprime ses rapports.
+- Si `ai-cv-agent` est arrêté, l'analyse affiche une erreur, mais on peut toujours postuler.
+
+**Démonstration** avec les CV fictifs de [docs/demo](docs/demo) : analyser `cv-lina-v1.pdf` pour l'offre « Ingénieur Backend Java / Spring Boot » (50 %, RabbitMQ à préciser), puis `cv-lina-v2.docx` (83 %). `cv-scanne.pdf` montre le message pour un CV sans texte.
+
+Docker Compose démarre l'agent tout seul. En local, et pour ses tests (Python 3.12) :
+```bash
+cd ai-cv-agent
+pip install -r requirements-dev.txt
+uvicorn app.main:app --port 8000
+python -m pytest
+```
 
 ## Tester l'API (via la Gateway)
 

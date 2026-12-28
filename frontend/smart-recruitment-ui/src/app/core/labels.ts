@@ -6,6 +6,8 @@ const LABELS: Record<string, string> = {
   DRAFT: 'Brouillon', PUBLISHED: 'Publiée', EXPIRED: 'Expirée', CLOSED: 'Fermée',
   SUBMITTED: 'Envoyée', IN_REVIEW: 'En cours d\'étude', INTERVIEW: 'Entretien', ACCEPTED: 'Acceptée', REJECTED: 'Refusée',
   SCHEDULED: 'Planifié', RESCHEDULED: 'Déplacé', COMPLETED: 'Terminé', CANCELLED: 'Annulé',
+  REQUIRED: 'Obligatoire', PREFERRED: 'Souhaité', UNSPECIFIED: 'Priorité non précisée',
+  DOCUMENTED: 'Documenté', TO_CLARIFY: 'À préciser', NOT_MENTIONED: 'Non mentionné',
   CANDIDATE: 'Candidat', RECRUITER: 'Recruteur', ADMIN: 'Administrateur'
 };
 

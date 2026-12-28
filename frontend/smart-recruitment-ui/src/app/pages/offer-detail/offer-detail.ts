@@ -10,7 +10,10 @@ export class OfferDetail {
   private api = inject(Api);
   private router = inject(Router);
   protected auth = inject(AuthService);
-  private offerId = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
+  private route = inject(ActivatedRoute).snapshot;
+  private offerId = Number(this.route.paramMap.get('id'));
+  // « Postuler avec ce CV » depuis une analyse
+  private wantedCvId = Number(this.route.queryParamMap.get('cv'));
 
   offer = signal<JobOffer | null>(null);
   profile = signal<Candidate | null>(null);
@@ -33,7 +36,10 @@ export class OfferDetail {
     });
     if (this.auth.hasRole('CANDIDATE')) {
       this.api.myApplications().subscribe({
-        next: list => this.application.set(list.find(a => a.offerId === this.offerId) ?? null),
+        next: list => {
+          this.application.set(list.find(a => a.offerId === this.offerId) ?? null);
+          if (this.wantedCvId && !this.application()) this.startApply();
+        },
         error: () => {} // le backend refusera de toute façon une deuxième candidature
       });
     }
@@ -50,7 +56,7 @@ export class OfferDetail {
         this.profile.set(profile);
         this.applying.set(true);
         this.api.myCvs().subscribe({
-          next: cvs => { this.cvs.set(cvs); this.select(cvs[0]?.id ?? null); },
+          next: cvs => { this.cvs.set(cvs); this.select((cvs.find(cv => cv.id === this.wantedCvId) ?? cvs[0])?.id ?? null); },
           error: err => this.error.set(errorMessage(err, 'Impossible de charger vos CV.'))
         });
       },

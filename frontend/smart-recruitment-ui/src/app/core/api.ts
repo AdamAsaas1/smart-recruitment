@@ -15,6 +15,15 @@ export interface Candidate {
   phone: string | null; city: string | null; skills: string[];
 }
 export interface Cv { id: number; fileName: string; uploadedAt: string; submitted: boolean; }
+/** Critères de l'offre documentés par le CV. percent est null si l'offre ou le CV est trop pauvre. */
+export interface Coverage { total: number; documented: number; toClarify: number; notMentioned: number; percent: number | null; }
+export interface AnalysisReport {
+  mode: string; summary: string; coverage: Coverage; limits: string[]; notes: string[]; notEvaluated: string[];
+  criteria: { label: string; source: string; priority: string; conclusion: string; quote: string | null; advice: string }[];
+  improvements: { label: string; asked: string; inCv: string | null; action: string; question: string | null }[];
+}
+export interface CvAnalysis { id: number; offerId: number; cvId: number; cvFileName: string; createdAt: string; report: AnalysisReport; }
+export interface RecommendedOffer { offerId: number; title: string; companyName: string | null; coverage: Coverage; strengths: string[]; }
 export interface JobApplication {
   id: number; offerId: number; candidateId: number; status: string; coverLetter: string | null; appliedAt: string;
   jobTitle: string | null; candidateName: string | null; candidateEmail: string | null; cvFileName: string | null;
@@ -51,6 +60,11 @@ export class Api {
   }
   deleteCv(id: number) { return this.http.delete<void>(`/api/candidates/me/cvs/${id}`); }
 
+  analyzeCv(offerId: number, cvId: number) { return this.http.post<CvAnalysis>('/api/candidates/me/analyses', { offerId, cvId }); }
+  myAnalyses(offerId: number) { return this.http.get<CvAnalysis[]>('/api/candidates/me/analyses', { params: { offerId } }); }
+  deleteAnalysis(id: number) { return this.http.delete<void>(`/api/candidates/me/analyses/${id}`); }
+  recommendedOffers(cvId: number) { return this.http.get<RecommendedOffer[]>(`/api/candidates/me/cvs/${cvId}/recommended-offers`); }
+
   apply(body: { offerId: number; candidateId: number; cvId: number; coverLetter: string }) {
     return this.http.post<JobApplication>('/api/applications', body);
   }
@@ -79,8 +93,8 @@ export class Api {
 
 export function errorMessage(err: unknown, fallback: string): string {
   if (err instanceof HttpErrorResponse) {
-    if (err.status === 0 || err.status >= 502) return 'Le service ne répond pas. Réessayez dans un instant.';
     if (typeof err.error?.message === 'string') return err.error.message;
+    if (err.status === 0 || err.status >= 502) return 'Le service ne répond pas. Réessayez dans un instant.';
   }
   return fallback;
 }
