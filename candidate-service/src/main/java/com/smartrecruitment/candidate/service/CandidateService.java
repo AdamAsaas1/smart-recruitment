@@ -61,6 +61,12 @@ public class CandidateService {
         return candidateMapper.toDto(candidate);
     }
 
+    public CandidateDto getCandidateByUserId(Long userId) {
+        return candidateRepository.findByUserId(userId)
+                .map(candidateMapper::toDto)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Profil candidat non créé"));
+    }
+
     public CandidateDto updateCandidate(Long id, Long userId, String role, UpdateCandidateRequest request) {
         Candidate candidate = findByIdOrThrow(id);
         ensureOwnerOrAdmin(candidate, userId, role);

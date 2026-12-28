@@ -1,0 +1,100 @@
+<h1>Espace recruteur</h1>
+@if (message()) { <p class="success" role="status">{{ message() }}</p> }
+@if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+
+@if (needsProfile()) {
+<section class="panel">
+  <h2>Compléter mon profil</h2>
+  <form [formGroup]="profileForm" (ngSubmit)="saveProfile()">
+    <div class="grid2">
+      <label class="label">Prénom <input class="field" formControlName="firstName"></label>
+      <label class="label">Nom <input class="field" formControlName="lastName"></label>
+      <label class="label">Poste <input class="field" formControlName="position"></label>
+      <label class="label">Entreprise
+        <select class="field" formControlName="companyId">
+          <option value="">Choisir...</option>
+          @for (c of companies(); track c.id) { <option [value]="c.id">{{ c.name }}</option> }
+        </select>
+      </label>
+    </div>
+    @if (profileForm.touched && profileForm.invalid) { <p class="error">Prénom, nom et entreprise sont obligatoires.</p> }
+    <p><button class="btn">Enregistrer</button></p>
+  </form>
+</section>
+}
+
+@if (recruiter(); as r) {
+<section class="panel">
+  <h2>{{ r.company?.name }}</h2>
+  <dl class="figures">
+    <div><dt>Offres publiées</dt><dd>{{ published() }}</dd></div>
+    <div><dt>Candidatures</dt><dd>{{ applications().length }}</dd></div>
+    <div><dt>À traiter</dt><dd>{{ toReview() }}</dd></div>
+    <div><dt>Entretiens prévus</dt><dd>{{ upcoming() }}</dd></div>
+  </dl>
+  <p><button type="button" class="btn" (click)="creating.set(!creating())">{{ creating() ? 'Fermer' : 'Nouvelle offre' }}</button></p>
+  @if (creating()) {
+  <form [formGroup]="offerForm" (ngSubmit)="createOffer()">
+    <label class="label">Titre <input class="field" formControlName="title"></label>
+    <label class="label">Description et exigences <textarea class="field" rows="6" formControlName="description"></textarea></label>
+    <div class="grid2">
+      <label class="label">Compétences (séparées par des virgules) <input class="field" formControlName="requiredSkills"></label>
+      <label class="label">Ville <input class="field" formControlName="location"></label>
+      <label class="label">Contrat
+        <select class="field" formControlName="contractType">
+          @for (c of ['CDI', 'CDD', 'INTERNSHIP', 'FREELANCE']; track c) { <option [value]="c">{{ c | label }}</option> }
+        </select></label>
+      <label class="label">Lieu de travail
+        <select class="field" formControlName="remoteMode">
+          @for (m of ['HYBRID', 'ONSITE', 'REMOTE']; track m) { <option [value]="m">{{ m | label }}</option> }
+        </select></label>
+    </div>
+    <p><label><input type="checkbox" formControlName="publishImmediately"> Publier tout de suite</label></p>
+    @if (offerForm.touched && offerForm.invalid) { <p class="error">Le titre et la description sont obligatoires.</p> }
+    <button class="btn">Créer l'offre</button>
+  </form>
+  }
+</section>
+
+@for (o of offers(); track o.id) {
+<section class="panel">
+  <div class="row between">
+    <h2>{{ o.title }} <span class="tag status">{{ o.status | label }}</span></h2>
+    @if (o.status === 'DRAFT') { <button type="button" class="btn" (click)="changeOffer(o, 'publish')">Publier</button> }
+    @if (o.status === 'PUBLISHED') { <button type="button" class="btn ghost" (click)="changeOffer(o, 'close')">Fermer l'offre</button> }
+  </div>
+  <ul class="list">
+    @for (a of applicationsOf(o); track a.id) {
+    <li>
+      <div class="row between">
+        <span><strong>{{ a.candidateName ?? 'Candidat ' + a.candidateId }}</strong><br><span class="muted">{{ a.candidateEmail }} · {{ a.appliedAt | date:'dd/MM/yyyy' }}</span></span>
+        <span class="row">
+          @if (a.cvFileName) { <button type="button" class="btn ghost" (click)="downloadCv(a)">Télécharger le CV</button> }
+          <select class="field small" [attr.aria-label]="'Statut de ' + a.candidateName" (change)="changeStatus(a, $any($event.target).value)">
+            @for (s of statuses; track s) { <option [value]="s" [selected]="s === a.status">{{ s | label }}</option> }
+          </select>
+          <button type="button" class="btn ghost" (click)="planning.set(planning()?.id === a.id ? null : a)">Planifier un entretien</button>
+        </span>
+      </div>
+      @if (a.coverLetter) { <p class="muted">{{ a.coverLetter }}</p> }
+      @if (planning()?.id === a.id) {
+      <form [formGroup]="interviewForm" (ngSubmit)="schedule()">
+        <div class="grid2">
+          <label class="label">Date et heure <input class="field" type="datetime-local" formControlName="scheduledAt"></label>
+          <label class="label">Durée (minutes) <input class="field" type="number" min="15" formControlName="durationMinutes"></label>
+          <label class="label">Mode
+            <select class="field" formControlName="mode">
+              @for (m of ['VIDEO', 'ONSITE', 'PHONE']; track m) { <option [value]="m">{{ m | label }}</option> }
+            </select></label>
+          <label class="label">Lien ou adresse <input class="field" formControlName="meetingLinkOrLocation"></label>
+        </div>
+        @if (interviewForm.touched && interviewForm.invalid) { <p class="error">Indiquez une date et une durée d'au moins 15 minutes.</p> }
+        <p><button class="btn">Confirmer l'entretien</button></p>
+      </form>
+      }
+    </li>
+    } @empty { <li class="muted">Aucune candidature.</li> }
+  </ul>
+</section>
+} @empty { <p>Aucune offre pour votre entreprise.</p> }
+}

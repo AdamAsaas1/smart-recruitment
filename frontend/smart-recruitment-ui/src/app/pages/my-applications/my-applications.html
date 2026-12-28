@@ -1,0 +1,35 @@
+@if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+<section class="panel">
+  <h1>Mes candidatures</h1>
+  <ul class="list">
+    @for (a of applications(); track a.id) {
+    <li class="row between">
+      <span><a [routerLink]="['/offres', a.offerId]">{{ a.jobTitle ?? 'Offre ' + a.offerId }}</a><br>
+        <span class="muted">Envoyée le {{ a.appliedAt | date:'dd/MM/yyyy' }}@if (a.cvFileName) { avec {{ a.cvFileName }} }</span></span>
+      <span class="tag status">{{ a.status | label }}</span>
+    </li>
+    } @empty { <li>{{ applications() ? 'Aucune candidature pour le moment.' : 'Chargement...' }}</li> }
+  </ul>
+</section>
+<section class="panel">
+  <h2>Mes entretiens</h2>
+  <ul class="list">
+    @for (i of interviews(); track i.id) {
+    <li class="row between">
+      <span>{{ i.scheduledAt | date:'dd/MM/yyyy à HH:mm' }} · {{ i.durationMinutes }} min · {{ i.mode | label }}<br><span class="muted">{{ i.meetingLinkOrLocation }}</span></span>
+      <span class="tag status">{{ i.status | label }}</span>
+    </li>
+    } @empty { <li>Aucun entretien prévu.</li> }
+  </ul>
+</section>
+<section class="panel">
+  <h2>Notifications</h2>
+  <ul class="list">
+    @for (n of notifications(); track n.id) {
+    <li class="row between">
+      <span><strong>{{ n.title }}</strong><br>{{ n.message }}</span>
+      @if (!n.readFlag) { <button type="button" class="btn ghost" (click)="markRead(n)">Marquer comme lue</button> }
+    </li>
+    } @empty { <li>Aucune notification.</li> }
+  </ul>
+</section>

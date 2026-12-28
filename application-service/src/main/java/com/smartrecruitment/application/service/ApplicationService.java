@@ -1,6 +1,7 @@
 package com.smartrecruitment.application.service;
 
 import com.smartrecruitment.application.client.CandidateDto;
+import com.smartrecruitment.application.client.CvDto;
 import com.smartrecruitment.application.client.ExternalServiceClient;
 import com.smartrecruitment.application.client.OfferDto;
 import com.smartrecruitment.application.client.OfferStatus;
@@ -15,6 +16,7 @@ import com.smartrecruitment.application.messaging.ApplicationStatusChangedEvent;
 import com.smartrecruitment.application.messaging.ApplicationSubmittedEvent;
 import com.smartrecruitment.application.repository.ApplicationRepository;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -40,7 +42,7 @@ public class ApplicationService {
         this.eventPublisher = eventPublisher;
     }
 
-    public ApplicationDto apply(Long userId, CreateApplicationRequest request) {
+    public ApplicationDto apply(Long userId, String role, CreateApplicationRequest request) {
         if (applicationRepository.existsByOfferIdAndCandidateId(request.offerId(), request.candidateId())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Vous avez déjà postulé à cette offre");
         }
@@ -52,12 +54,22 @@ public class ApplicationService {
 
         CandidateDto candidate = externalServiceClient.getCandidateById(request.candidateId());
 
+        if (!isAdmin(role) && !userId.equals(candidate.userId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Vous ne pouvez postuler qu'avec votre propre profil");
+        }
+
         Application application = new Application();
+        if (request.cvId() != null) {
+            CvDto cv = externalServiceClient.submitCv(request.cvId(), request.candidateId());
+            application.setCvId(cv.id());
+            application.setCvFileName(cv.fileName());
+        }
         application.setOfferId(request.offerId());
         application.setCandidateId(request.candidateId());
         application.setCandidateUserId(candidate.userId() != null ? candidate.userId() : userId);
         application.setJobTitle(offer.title());
         application.setCandidateEmail(candidate.email());
+        application.setCandidateName(candidate.firstName() + " " + candidate.lastName());
         application.setStatus(ApplicationStatus.SUBMITTED);
         application.setCoverLetter(request.coverLetter());
         application.setAppliedAt(LocalDateTime.now());
@@ -70,7 +82,7 @@ public class ApplicationService {
                 offer.title(),
                 offer.companyId(),
                 saved.getCandidateId(),
-                candidate.firstName() + " " + candidate.lastName(),
+                saved.getCandidateName(),
                 candidate.email(),
                 Instant.now()
         ));
@@ -78,9 +90,17 @@ public class ApplicationService {
         return applicationMapper.toDto(saved);
     }
 
-    public List<ApplicationDto> getByCandidateId(Long candidateId) {
+    public List<ApplicationDto> getMine(Long userId) {
+        return applicationRepository.findByCandidateUserIdOrderByAppliedAtDesc(userId)
+                .stream()
+                .map(applicationMapper::toDto)
+                .toList();
+    }
+
+    public List<ApplicationDto> getByCandidateId(Long candidateId, Long userId, String role) {
         return applicationRepository.findByCandidateIdOrderByAppliedAtDesc(candidateId)
                 .stream()
+                .filter(application -> isAdmin(role) || application.getCandidateUserId().equals(userId))
                 .map(applicationMapper::toDto)
                 .toList();
     }
@@ -92,8 +112,30 @@ public class ApplicationService {
                 .toList();
     }
 
-    public ApplicationDto getById(Long id) {
-        return applicationMapper.toDto(findByIdOrThrow(id));
+    public ApplicationDto getById(Long id, Long userId, String role) {
+        return applicationMapper.toDto(findReadable(id, userId, role));
+    }
+
+    /** Le CV envoyé avec la candidature, tel qu'il était à ce moment-là. */
+    public ResponseEntity<byte[]> getCv(Long id, Long userId, String role) {
+        Application application = findReadable(id, userId, role);
+        if (application.getCvId() == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Aucun CV joint à cette candidature");
+        }
+        return externalServiceClient.getCvFile(application.getCvId());
+    }
+
+    // un candidat ne lit que ses candidatures ; un recruteur lit celles qu'il reçoit
+    private Application findReadable(Long id, Long userId, String role) {
+        Application application = findByIdOrThrow(id);
+        if ("CANDIDATE".equalsIgnoreCase(role) && !application.getCandidateUserId().equals(userId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Cette candidature ne vous appartient pas");
+        }
+        return application;
+    }
+
+    private static boolean isAdmin(String role) {
+        return "ADMIN".equalsIgnoreCase(role);
     }
 
     public ApplicationDto updateStatus(Long id, UpdateApplicationStatusRequest request) {

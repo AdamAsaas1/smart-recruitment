@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -58,7 +59,13 @@ class ApplicationControllerIntegrationTest {
                 5L, 100L, "Chafiq", "Mouyah", "chafiq@mail.com", null, "Casablanca", List.of("Java"), true
         ));
 
-        CreateApplicationRequest req = new CreateApplicationRequest(10L, 5L, "Ma lettre de motivation");
+        when(candidateClient.submitCv(7L, 5L)).thenReturn(new CvDto(7L, "cv-chafiq.pdf"));
+        when(candidateClient.getCvFile(7L)).thenReturn(ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header("Content-Disposition", "attachment; filename=\"cv-chafiq.pdf\"")
+                .body("%PDF-envoye".getBytes()));
+
+        CreateApplicationRequest req = new CreateApplicationRequest(10L, 5L, "Ma lettre de motivation", 7L);
 
         String response = mockMvc.perform(post("/api/applications")
                         .header("X-User-Id", "100")
@@ -72,9 +79,24 @@ class ApplicationControllerIntegrationTest {
         Long appId = objectMapper.readTree(response).get("id").asLong();
 
         mockMvc.perform(get("/api/applications/candidate/{candidateId}", 5L)
+                        .header("X-User-Id", "100")
                         .header("X-User-Role", "CANDIDATE"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(appId));
+
+        // le recruteur reçoit exactement le CV choisi, un autre candidat n'a pas accès
+        mockMvc.perform(get("/api/applications/{id}/cv", appId)
+                        .header("X-User-Id", "2").header("X-User-Role", "RECRUITER"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_PDF))
+                .andExpect(content().bytes("%PDF-envoye".getBytes()));
+        mockMvc.perform(get("/api/applications/{id}/cv", appId)
+                        .header("X-User-Id", "999").header("X-User-Role", "CANDIDATE"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/applications/me")
+                        .header("X-User-Id", "999").header("X-User-Role", "CANDIDATE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
 
         mockMvc.perform(patch("/api/applications/{id}/status", appId)
                         .header("X-User-Role", "RECRUITER")
@@ -88,7 +110,7 @@ class ApplicationControllerIntegrationTest {
     void apply_whenJobOfferServiceDown_shouldReturn503ViaResilience4jFallback() throws Exception {
         when(jobOfferClient.getOfferById(99L)).thenThrow(new RuntimeException("Connection refused"));
 
-        CreateApplicationRequest req = new CreateApplicationRequest(99L, 5L, "Test");
+        CreateApplicationRequest req = new CreateApplicationRequest(99L, 5L, "Test", null);
 
         mockMvc.perform(post("/api/applications")
                         .header("X-User-Id", "100")

@@ -3,7 +3,7 @@
 
   @if (user(); as u) {
   <p><strong>Email :</strong> {{ u.email }}</p>
-  <p><strong>Rôle :</strong> {{ u.role }}</p>
+  <p><strong>Rôle :</strong> {{ u.role | label }}</p>
   <p><strong>Identifiant :</strong> {{ u.id }}</p>
   } @else if (error()) {
   <p class="err">{{ error() }}</p>

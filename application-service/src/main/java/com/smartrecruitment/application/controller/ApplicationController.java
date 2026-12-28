@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -32,16 +33,26 @@ public class ApplicationController {
             @RequestHeader("X-User-Role") String role,
             @Valid @RequestBody CreateApplicationRequest request) {
         requireRole(role, "CANDIDATE", "ADMIN");
-        return applicationService.apply(userId, request);
+        return applicationService.apply(userId, role, request);
+    }
+
+    @GetMapping("/me")
+    @Operation(summary = "Lister mes candidatures")
+    public List<ApplicationDto> getMine(
+            @RequestHeader("X-User-Id") Long userId,
+            @RequestHeader("X-User-Role") String role) {
+        requireRole(role, "CANDIDATE", "ADMIN");
+        return applicationService.getMine(userId);
     }
 
     @GetMapping("/candidate/{candidateId}")
     @Operation(summary = "Lister les candidatures d'un candidat")
     public List<ApplicationDto> getByCandidateId(
             @PathVariable Long candidateId,
+            @RequestHeader("X-User-Id") Long userId,
             @RequestHeader("X-User-Role") String role) {
         requireRole(role, "CANDIDATE", "ADMIN");
-        return applicationService.getByCandidateId(candidateId);
+        return applicationService.getByCandidateId(candidateId, userId, role);
     }
 
     @GetMapping("/offer/{offerId}")
@@ -55,8 +66,24 @@ public class ApplicationController {
 
     @GetMapping("/{id}")
     @Operation(summary = "Consulter le détail d'une candidature")
-    public ApplicationDto getById(@PathVariable Long id) {
-        return applicationService.getById(id);
+    public ApplicationDto getById(
+            @PathVariable Long id,
+            @RequestHeader("X-User-Id") Long userId,
+            @RequestHeader("X-User-Role") String role) {
+        return applicationService.getById(id, userId, role);
+    }
+
+    @GetMapping("/{id}/cv")
+    @Operation(summary = "Télécharger le CV envoyé avec la candidature")
+    public ResponseEntity<byte[]> downloadCv(
+            @PathVariable Long id,
+            @RequestHeader("X-User-Id") Long userId,
+            @RequestHeader("X-User-Role") String role) {
+        ResponseEntity<byte[]> file = applicationService.getCv(id, userId, role);
+        return ResponseEntity.ok()
+                .contentType(file.getHeaders().getContentType())
+                .headers(headers -> headers.setContentDisposition(file.getHeaders().getContentDisposition()))
+                .body(file.getBody());
     }
 
     @PatchMapping("/{id}/status")

@@ -1,11 +1,20 @@
 <header class="topbar">
-  <span class="brand">SmartRecruitment</span>
+  <a class="brand" routerLink="/offres">SmartRecruitment</a>
   <nav>
+    <a routerLink="/offres" routerLinkActive="active">Offres</a>
     @if (auth.isLoggedIn()) {
-    <a routerLink="/compte">Mon compte</a>
-    <a href="#" (click)="logout(); $event.preventDefault()">Déconnexion</a>
+    @if (auth.hasRole('CANDIDATE')) {
+    <a routerLink="/profil" routerLinkActive="active">Profil et CV</a>
+    <a routerLink="/candidatures" routerLinkActive="active">Mes candidatures</a>
+    }
+    @if (auth.hasRole('RECRUITER')) {
+    <a routerLink="/recruteur" routerLinkActive="active">Espace recruteur</a>
+    }
+    <a routerLink="/compte" routerLinkActive="active">Mon compte</a>
+    <button type="button" class="link" (click)="logout()">Déconnexion</button>
     } @else {
-    <a routerLink="/login">Connexion</a>
+    <a routerLink="/inscription" routerLinkActive="active">Inscription</a>
+    <a routerLink="/login" routerLinkActive="active">Connexion</a>
     }
   </nav>
 </header>

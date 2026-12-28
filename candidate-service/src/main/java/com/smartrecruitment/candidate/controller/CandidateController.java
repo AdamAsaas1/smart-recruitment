@@ -38,6 +38,12 @@ public class CandidateController {
         return candidateService.createCandidate(userId, request);
     }
 
+    @GetMapping("/me")
+    @Operation(summary = "Consulter son propre profil candidat")
+    public CandidateDto getMe(@RequestHeader("X-User-Id") Long userId) {
+        return candidateService.getCandidateByUserId(userId);
+    }
+
     @GetMapping("/{id}")
     @Operation(summary = "Consulter le détail d'un candidat")
     public CandidateDto getCandidateById(@PathVariable Long id) {

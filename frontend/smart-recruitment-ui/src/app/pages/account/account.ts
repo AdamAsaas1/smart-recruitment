@@ -1,9 +1,10 @@
 import { Component, inject, signal } from '@angular/core';
+import { LabelPipe } from '../../core/labels';
 import { AuthService, UserResponse } from '../../core/auth.service';
 
 @Component({
   selector: 'app-account',
-  imports: [],
+  imports: [LabelPipe],
   templateUrl: './account.html',
   styleUrl: './account.css'
 })
