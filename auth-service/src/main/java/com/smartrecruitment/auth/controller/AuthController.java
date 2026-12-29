@@ -11,6 +11,19 @@ import com.smartrecruitment.auth.dto.LoginResponse;
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
+    public record PasswordChange(String currentPassword,
+                                 String newPassword) {}
+
+    @PostMapping("/password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void changePassword(@RequestHeader("X-User-Id") Long userId,
+                               @RequestBody PasswordChange request) {
+        if (request.currentPassword() == null || request.newPassword() == null || request.newPassword().isBlank()
+                || request.newPassword().length() < 8) {
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        authService.changePassword(userId, request.currentPassword(), request.newPassword());
+    }
 
     private final AuthService authService;
 

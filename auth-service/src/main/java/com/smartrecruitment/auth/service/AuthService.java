@@ -64,6 +64,19 @@ public class AuthService {
         // 4. répondre avec le token
         return new LoginResponse(token, user.getId(), user.getRole(), jwtService.getExpiration());
     }
+    @org.springframework.transaction.annotation.Transactional(isolation = org.springframework.transaction.annotation.Isolation.SERIALIZABLE)
+    public void changePassword(Long userId, String current, String replacement) {
+        User user = userRepository.findById(userId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (!passwordEncoder.matches(current, user.getPassword())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+        if (replacement.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72
+                || passwordEncoder.matches(replacement, user.getPassword())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        user.setPassword(passwordEncoder.encode(replacement));
+    }
+
     public UserResponse me(Long userId) {
         User user = userRepository.findById(userId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));

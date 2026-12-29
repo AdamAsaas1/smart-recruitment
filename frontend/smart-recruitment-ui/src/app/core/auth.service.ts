@@ -34,6 +34,10 @@ export class AuthService {
     return this.http.post<UserResponse>('/api/auth/register', { email, password, role });
   }
 
+  changePassword(currentPassword: string, newPassword: string) {
+    return this.http.post<void>('/api/auth/password', { currentPassword, newPassword });
+  }
+
   me(): Observable<UserResponse> {
     return this.http.get<UserResponse>('/api/auth/me');
   }

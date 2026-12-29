@@ -25,7 +25,10 @@ public class RecruitmentEventListener {
             "VIDEO", "visio", "ONSITE", "sur site", "PHONE", "téléphone");
     private final NotificationRepository repository;
 
-    public RecruitmentEventListener(NotificationRepository repository) {
+    private final AcceptanceMail mail;
+
+    public RecruitmentEventListener(NotificationRepository repository, AcceptanceMail mail) {
+        this.mail = mail;
         this.repository = repository;
     }
 
@@ -53,12 +56,16 @@ public class RecruitmentEventListener {
     }
 
     @RabbitListener(queues = RabbitMQConstants.APPLICATION_STATUS_QUEUE)
+    @org.springframework.transaction.annotation.Transactional
     public void onApplicationStatusChanged(ApplicationStatusChangedEvent event) {
         log.info("Received ApplicationStatusChangedEvent for applicationId={} -> {}", event.applicationId(), event.newStatus());
         Notification notif = new Notification();
         notif.setRecipientId(event.candidateId());
         notif.setRecipientEmail(event.candidateEmail());
         notif.setType("STATUS_CHANGED");
+        if ("ACCEPTED".equals(event.newStatus()) && !"ACCEPTED".equals(event.oldStatus())) {
+            mail.enqueue(event);
+        }
         notif.setApplicationId(event.applicationId());
         notif.setTitle("Mise à jour de candidature");
         notif.setMessage("Votre candidature pour '" + event.jobTitle() + "' est passée au statut : " + label(event.newStatus())
@@ -67,6 +74,7 @@ public class RecruitmentEventListener {
     }
 
     @RabbitListener(queues = RabbitMQConstants.INTERVIEW_SCHEDULED_QUEUE)
+    @org.springframework.transaction.annotation.Transactional
     public void onInterviewScheduled(InterviewScheduledEvent event) {
         log.info("Received InterviewScheduledEvent for interviewId={}", event.interviewId());
         Notification notif = new Notification();
@@ -86,6 +94,7 @@ public class RecruitmentEventListener {
         if (event.companyName() != null) details += " · " + event.companyName();
         if (!"CANCELLED".equals(status) && event.meetingLinkOrLocation() != null) details += " — " + event.meetingLinkOrLocation();
         notif.setMessage(details);
+        mail.invite(event, notif.getTitle(), details);
         repository.save(notif);
     }
 

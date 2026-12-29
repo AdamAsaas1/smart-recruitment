@@ -64,12 +64,6 @@ export class RecruiterDashboard {
     this.message.set('Brouillon importé disponible.');
   }
 
-  confirm(offer: JobOffer) {
-    const name = window.prompt('Vérifiez votre autorisation et saisissez le nom de votre entreprise pour confirmer cette attribution : ' + offer.companyName);
-    if (name) this.run(this.api.confirmCompany(offer.id, name), changed =>
-      this.offers.update(list => list.map(item => item.id === changed.id ? changed : item)));
-  }
-
   createOffer(): void {
     if (this.offerForm.invalid) return this.offerForm.markAllAsTouched();
     const value = this.offerForm.getRawValue();

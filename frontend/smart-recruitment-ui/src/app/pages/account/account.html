@@ -4,7 +4,28 @@
   @if (user(); as u) {
   <p><strong>Email :</strong> {{ u.email }}</p>
   <p><strong>Rôle :</strong> {{ u.role | label }}</p>
-  <p><strong>Identifiant :</strong> {{ u.id }}</p>
+  @if (recruiter(); as r) {
+    <h2>{{ r.firstName }} {{ r.lastName }}</h2>
+    <p>{{ r.position }}</p>
+    @if (r.company; as c) {
+      @if (c.logoAvailable) { <img [src]="'/api/companies/' + c.id + '/logo'" alt="" width="64" height="64"> }
+      <h3>{{ c.name }}</h3>
+      <p>{{ c.industry }} · {{ c.location }} {{ c.country }}</p>
+      <p>{{ c.description }}</p>
+      @if (c.website) { <a [href]="c.website" target="_blank" rel="noopener noreferrer">{{ c.website }}</a> }
+      @if (c.brochureAvailable) { <p><a [href]="'/api/companies/' + c.id + '/brochure'">Fiche entreprise (PDF)</a></p> }
+    }
+  }
+  @if (u.role === 'RECRUITER') { <p>{{ profileError() }} <a routerLink="/recruteur">Espace recruteur</a></p> }
+  <h2>Changer mon mot de passe</h2>
+  <form #form="ngForm" (ngSubmit)="form.valid && save()">
+    <label class="label">Mot de passe actuel<input class="field" type="password" autocomplete="current-password" name="current" required [(ngModel)]="current"></label>
+    <label class="label">Nouveau mot de passe (8 caractères minimum)<input class="field" type="password" autocomplete="new-password" name="password" required minlength="8" maxlength="72" [(ngModel)]="password"></label>
+    <label class="label">Confirmer le nouveau mot de passe<input class="field" type="password" autocomplete="new-password" name="confirm" required [(ngModel)]="confirm"></label>
+    @if (problem()) { <p role="alert" class="err">{{ problem() }}</p> }
+    @if (message()) { <p role="status" class="success">{{ message() }}</p> }
+    <p><button class="btn" [disabled]="form.invalid || busy()">{{ busy() ? 'Enregistrement…' : 'Modifier le mot de passe' }}</button></p>
+  </form>
   } @else if (error()) {
   <p class="err">{{ error() }}</p>
   } @else {

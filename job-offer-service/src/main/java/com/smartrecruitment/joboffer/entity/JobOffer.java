@@ -36,15 +36,13 @@ public class JobOffer {
     public String getLinkedinUrl() { return linkedinId == null ? null : "https://www.linkedin.com/jobs/view/" + linkedinId + "/"; }
     public String getSourceCompany() { return sourceCompany; }
     public String getSourceDate() { return sourceDate; }
-    public boolean isCompanyConfirmed() { return Boolean.TRUE.equals(companyConfirmed); }
     public boolean isImported() { return companyConfirmed != null || linkedinId != null; }
-    public void confirmCompany() { companyConfirmed = true; }
 
     public void attachSource(String id, String company, String date) {
         linkedinId = id;
         sourceCompany = company;
         sourceDate = date;
-        companyConfirmed = companyName.equalsIgnoreCase(company.strip());
+        companyConfirmed = false; // Marque les imports dans la colonne historique.
     }
 
     private String companyName;
