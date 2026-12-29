@@ -9,5 +9,7 @@ import java.util.List;
 
 public interface JobOfferRepository extends JpaRepository<JobOffer, Long>, JpaSpecificationExecutor<JobOffer> {
     List<JobOffer> findByStatusAndExpiresAtBefore(JobOffer.JobOfferStatus status, Instant cutoff);
+    List<JobOffer> findByCompanyIdOrderByCreatedAtDesc(Long companyId);
+    java.util.Optional<JobOffer> findByCompanyIdAndLinkedinId(Long companyId, String linkedinId);
     long countByStatus(JobOffer.JobOfferStatus status);
 }
