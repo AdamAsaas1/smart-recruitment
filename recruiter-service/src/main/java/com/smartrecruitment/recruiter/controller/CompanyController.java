@@ -2,7 +2,6 @@ package com.smartrecruitment.recruiter.controller;
 
 import com.smartrecruitment.recruiter.entity.Company;
 import com.smartrecruitment.recruiter.repository.CompanyRepository;
-import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -14,15 +13,8 @@ import java.util.List;
 public class CompanyController {
 
     private final CompanyRepository repository;
-
     public CompanyController(CompanyRepository repository) {
         this.repository = repository;
-    }
-
-    @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public Company create(@Valid @RequestBody Company company) {
-        return repository.save(company);
     }
 
     @GetMapping
@@ -36,14 +28,4 @@ public class CompanyController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Company not found: " + id));
     }
 
-    @PutMapping("/{id}")
-    public Company update(@PathVariable Long id, @Valid @RequestBody Company updated) {
-        Company existing = getById(id);
-        existing.setName(updated.getName());
-        existing.setIndustry(updated.getIndustry());
-        existing.setWebsite(updated.getWebsite());
-        existing.setLocation(updated.getLocation());
-        existing.setDescription(updated.getDescription());
-        return repository.save(existing);
-    }
 }

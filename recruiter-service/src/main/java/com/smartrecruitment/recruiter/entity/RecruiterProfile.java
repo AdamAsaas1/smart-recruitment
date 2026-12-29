@@ -6,7 +6,8 @@ import jakarta.validation.constraints.NotBlank;
 import java.time.Instant;
 
 @Entity
-@Table(name = "recruiters")
+@Table(name = "recruiters", uniqueConstraints = @UniqueConstraint(
+        name = "uk_recruiters_company", columnNames = "company_id"))
 public class RecruiterProfile {
 
     @Id
@@ -14,7 +15,7 @@ public class RecruiterProfile {
     private Long id;
 
     @Column(unique = true)
-    private String keycloakId;
+    private Long userId;
 
     @NotBlank
     @Column(nullable = false)
@@ -31,7 +32,7 @@ public class RecruiterProfile {
 
     private String position;
 
-    @ManyToOne(fetch = FetchType.EAGER)
+    @OneToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "company_id")
     private Company company;
 
@@ -44,8 +45,8 @@ public class RecruiterProfile {
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
-    public String getKeycloakId() { return keycloakId; }
-    public void setKeycloakId(String keycloakId) { this.keycloakId = keycloakId; }
+    public Long getUserId() { return userId; }
+    public void setUserId(Long userId) { this.userId = userId; }
     public String getFirstName() { return firstName; }
     public void setFirstName(String firstName) { this.firstName = firstName; }
     public String getLastName() { return lastName; }

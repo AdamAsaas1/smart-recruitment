@@ -2,24 +2,25 @@ server:
   port: 8082
 
 spring:
+  servlet:
+    multipart:
+      max-file-size: 4MB
+      max-request-size: 10MB
   application:
     name: recruiter-service
+  config:
+    import: "optional:configserver:http://localhost:8888"
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/recruiter_db}
-    username: ${SPRING_DATASOURCE_USERNAME:postgres}
-    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+    url: jdbc:postgresql://localhost:5433/recruiter_db
+    username: smart
+    password: smart
   jpa:
     hibernate:
       ddl-auto: update
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/smart-recruitment}
 
 app:
   security:
-    enabled: ${APP_SECURITY_ENABLED:false}
+    enabled: false
