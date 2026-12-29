@@ -29,6 +29,7 @@ public class RecruitmentEventListener {
         this.repository = repository;
     }
 
+    @org.springframework.transaction.annotation.Transactional
     @RabbitListener(queues = RabbitMQConstants.APPLICATION_SUBMITTED_QUEUE)
     public void onApplicationSubmitted(ApplicationSubmittedEvent event) {
         log.info("Received ApplicationSubmittedEvent for applicationId={}", event.applicationId());
@@ -36,9 +37,19 @@ public class RecruitmentEventListener {
         notif.setRecipientId(event.candidateId());
         notif.setRecipientEmail(event.candidateEmail());
         notif.setType("APPLICATION_SUBMITTED");
+        notif.setApplicationId(event.applicationId());
         notif.setTitle("Candidature envoyée");
         notif.setMessage("Votre candidature pour le poste '" + event.jobTitle() + "' a bien été enregistrée.");
         repository.save(notif);
+        if (event.companyId() != null) {
+            Notification received = new Notification();
+            received.setCompanyId(event.companyId());
+            received.setApplicationId(event.applicationId());
+            received.setType("APPLICATION_RECEIVED");
+            received.setTitle("Nouvelle candidature");
+            received.setMessage(event.candidateName() + " a postulé au poste « " + event.jobTitle() + " ».");
+            repository.save(received);
+        }
     }
 
     @RabbitListener(queues = RabbitMQConstants.APPLICATION_STATUS_QUEUE)
@@ -48,6 +59,7 @@ public class RecruitmentEventListener {
         notif.setRecipientId(event.candidateId());
         notif.setRecipientEmail(event.candidateEmail());
         notif.setType("STATUS_CHANGED");
+        notif.setApplicationId(event.applicationId());
         notif.setTitle("Mise à jour de candidature");
         notif.setMessage("Votre candidature pour '" + event.jobTitle() + "' est passée au statut : " + label(event.newStatus())
                 + (event.comment() != null ? " (" + event.comment() + ")" : ""));
@@ -60,10 +72,20 @@ public class RecruitmentEventListener {
         Notification notif = new Notification();
         notif.setRecipientId(event.candidateId());
         notif.setRecipientEmail(event.candidateEmail());
-        notif.setType("INTERVIEW_SCHEDULED");
-        notif.setTitle("Entretien planifié");
-        notif.setMessage("Un entretien (" + label(event.mode()) + ") est planifié le " + date(event.scheduledAt())
-                + (event.meetingLinkOrLocation() != null ? " — " + event.meetingLinkOrLocation() : ""));
+        String status = event.status() == null ? "SCHEDULED" : event.status();
+        String action = switch (status) {
+            case "CANCELLED" -> "annulé";
+            case "RESCHEDULED" -> "déplacé";
+            default -> "planifié";
+        };
+        notif.setType("INTERVIEW_" + status);
+        notif.setApplicationId(event.applicationId());
+        notif.setTitle("Entretien " + action + (event.jobTitle() == null ? "" : " · " + event.jobTitle()));
+        String details = "Un entretien (" + label(event.mode()) + ") est " + action + " le "
+                + date(event.scheduledAt()) + " (Casablanca) · " + event.durationMinutes() + " min";
+        if (event.companyName() != null) details += " · " + event.companyName();
+        if (!"CANCELLED".equals(status) && event.meetingLinkOrLocation() != null) details += " — " + event.meetingLinkOrLocation();
+        notif.setMessage(details);
         repository.save(notif);
     }
 

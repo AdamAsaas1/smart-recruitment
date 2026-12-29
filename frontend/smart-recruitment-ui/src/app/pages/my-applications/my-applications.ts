@@ -1,7 +1,11 @@
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { timer, exhaustMap, catchError, EMPTY, Observable } from 'rxjs';
+import { DestroyRef } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Api, AppNotification, Interview, JobApplication, errorMessage } from '../../core/api';
+import { NotificationStore } from '../../core/notification-store';
+import { Api, Interview, JobApplication, errorMessage } from '../../core/api';
 import { LabelPipe } from '../../core/labels';
 
 @Component({ selector: 'app-my-applications', imports: [DatePipe, RouterLink, LabelPipe], templateUrl: './my-applications.html' })
@@ -10,25 +14,28 @@ export class MyApplications {
 
   applications = signal<JobApplication[] | null>(null);
   interviews = signal<Interview[]>([]);
-  notifications = signal<AppNotification[]>([]);
+  inbox = inject(NotificationStore);
   error = signal('');
 
+  private destroyRef = inject(DestroyRef);
+
   constructor() {
-    const fail = (err: unknown) => this.error.set(errorMessage(err, 'Une partie des informations n\'a pas pu être chargée.'));
-    this.api.myApplications().subscribe({ next: list => this.applications.set(list), error: fail });
+    this.refresh(this.api.myApplications(), list => this.applications.set(list));
     this.api.myProfile().subscribe({
       next: profile => {
-        this.api.interviews('candidate', profile.id).subscribe({ next: list => this.interviews.set(list), error: fail });
-        this.api.notifications(profile.id).subscribe({ next: list => this.notifications.set(list), error: fail });
+        this.refresh(this.api.interviews('candidate', profile.id), list => this.interviews.set(list));
       },
-      error: err => { if (err.status !== 404) fail(err); }
+      error: err => { if (err.status !== 404) this.error.set('Profil indisponible.'); }
     });
   }
 
-  markRead(notification: AppNotification): void {
-    this.api.readNotification(notification.id).subscribe({
-      next: () => this.notifications.update(list => list.map(n => n.id === notification.id ? { ...n, readFlag: true } : n)),
-      error: err => this.error.set(errorMessage(err, 'Action impossible.'))
-    });
+  private refresh<T>(query: Observable<T>, done: (value: T) => void) {
+    timer(0, 15000).pipe(
+      exhaustMap(() => query.pipe(catchError(err => {
+        this.error.set(errorMessage(err, 'Actualisation temporairement indisponible.'));
+        return EMPTY;
+      }))),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(done);
   }
 }

@@ -49,5 +49,10 @@ class NotificationServiceTest {
 
         assertThat(repository.findByRecipientIdOrderByCreatedAtDesc(5L)).hasSize(2);
         assertThat(repository.countByRecipientIdAndReadFlagFalse(5L)).isEqualTo(2);
+        assertThat(repository.findByCompanyIdOrderByCreatedAtDesc(1L)).singleElement()
+                .satisfies(item -> {
+                    assertThat(item.getRecipientId()).isNull();
+                    assertThat(item.getMessage()).contains("Amina", "Lead Java");
+                });
     }
 }

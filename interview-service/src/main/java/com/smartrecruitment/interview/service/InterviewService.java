@@ -35,28 +35,45 @@ public class InterviewService {
             @NotNull Instant scheduledAt,
             Integer durationMinutes,
             Interview.InterviewMode mode,
-            String meetingLinkOrLocation
+            String meetingLinkOrLocation,
+            String jobTitle,
+            String companyName
     ) {}
 
     public record FeedbackRequest(String feedback, Integer score) {}
 
-    @Transactional
+    private boolean active(Interview interview) {
+        return interview.getStatus() == Interview.InterviewStatus.SCHEDULED
+                || interview.getStatus() == Interview.InterviewStatus.RESCHEDULED;
+    }
+
+    private void checkSlot(Interview target, Instant start) {
+        int duration = target.getDurationMinutes();
+        if (start == null || !start.isAfter(Instant.now()) || duration < 15 || duration > 480) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Créneau invalide");
+        }
+        Instant end = start.plus(duration, ChronoUnit.MINUTES);
+        for (Interview other : repository.findByRecruiterIdOrCandidateId(target.getRecruiterId(), target.getCandidateId())) {
+            if (!active(other) || other.getId().equals(target.getId())) continue;
+            Instant otherEnd = other.getScheduledAt().plus(other.getDurationMinutes(), ChronoUnit.MINUTES);
+            if (other.getApplicationId().equals(target.getApplicationId()) || (other.getScheduledAt().isBefore(end) && start.isBefore(otherEnd))) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Un entretien est déjà prévu");
+            }
+        }
+    }
+
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.SERIALIZABLE)
     public Interview schedule(ScheduleInterviewRequest req) {
         int duration = req.durationMinutes() != null ? req.durationMinutes() : 45;
-        Instant windowStart = req.scheduledAt().minus(duration, ChronoUnit.MINUTES);
-        Instant windowEnd = req.scheduledAt().plus(duration, ChronoUnit.MINUTES);
-
-        List<Interview> conflicts = repository.findByRecruiterIdAndStatusAndScheduledAtBetween(
-                req.recruiterId(),
-                Interview.InterviewStatus.SCHEDULED,
-                windowStart,
-                windowEnd
-        );
-        if (!conflicts.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Recruiter already has an interview scheduled in this time slot");
+        String contact = req.meetingLinkOrLocation() == null ? "" : req.meetingLinkOrLocation().strip();
+        var mode = req.mode() == null ? Interview.InterviewMode.VIDEO : req.mode();
+        if (contact.isEmpty() || contact.length() > 255
+                || (mode == Interview.InterviewMode.VIDEO && !contact.matches("https://[^/\\s]+(?:/\\S*)?"))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Lien ou lieu manquant ou invalide");
         }
-
         Interview interview = new Interview();
+        interview.setJobTitle(req.jobTitle());
+        interview.setCompanyName(req.companyName());
         interview.setApplicationId(req.applicationId());
         interview.setJobOfferId(req.jobOfferId());
         interview.setCandidateId(req.candidateId());
@@ -64,11 +81,16 @@ public class InterviewService {
         interview.setRecruiterId(req.recruiterId());
         interview.setScheduledAt(req.scheduledAt());
         interview.setDurationMinutes(duration);
-        interview.setMode(req.mode() != null ? req.mode() : Interview.InterviewMode.VIDEO);
-        interview.setMeetingLinkOrLocation(req.meetingLinkOrLocation());
+        interview.setMode(mode);
+        interview.setMeetingLinkOrLocation(contact);
+        checkSlot(interview, req.scheduledAt());
         interview.setStatus(Interview.InterviewStatus.SCHEDULED);
 
-        Interview saved = repository.save(interview);
+        return saveAndNotify(interview);
+    }
+
+    private Interview saveAndNotify(Interview interview) {
+        Interview saved = repository.saveAndFlush(interview);
 
         rabbitTemplate.convertAndSend(
                 RabbitMQConstants.EXCHANGE_NAME,
@@ -83,26 +105,29 @@ public class InterviewService {
                         saved.getScheduledAt(),
                         saved.getDurationMinutes(),
                         saved.getMode().name(),
-                        saved.getMeetingLinkOrLocation()
+                        saved.getMeetingLinkOrLocation(), saved.getStatus().name(), saved.getJobTitle(), saved.getCompanyName()
                 )
         );
         return saved;
     }
 
-    @Transactional
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.SERIALIZABLE)
     public Interview reschedule(Long id, Instant newScheduledAt) {
         Interview interview = getById(id);
+        if (!active(interview)) throw new ResponseStatusException(HttpStatus.CONFLICT);
+        checkSlot(interview, newScheduledAt);
         interview.setScheduledAt(newScheduledAt);
         interview.setStatus(Interview.InterviewStatus.RESCHEDULED);
         interview.setReminderSent(false);
-        return repository.save(interview);
+        return saveAndNotify(interview);
     }
 
     @Transactional
     public Interview cancel(Long id) {
         Interview interview = getById(id);
+        if (!active(interview)) throw new ResponseStatusException(HttpStatus.CONFLICT);
         interview.setStatus(Interview.InterviewStatus.CANCELLED);
-        return repository.save(interview);
+        return saveAndNotify(interview);
     }
 
     @Transactional

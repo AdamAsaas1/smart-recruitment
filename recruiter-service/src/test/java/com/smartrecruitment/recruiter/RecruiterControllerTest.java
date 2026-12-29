@@ -1,5 +1,8 @@
 package com.smartrecruitment.recruiter;
 
+import com.smartrecruitment.recruiter.controller.CompanyProofChecker;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.mock.web.MockMultipartFile;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -10,7 +13,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
@@ -28,56 +31,37 @@ class RecruiterControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
+    @MockitoBean
+    CompanyProofChecker checker;
+
+    private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder submission(String user, String role) {
+        String details = """
+                {"name":"Atlas Tests","industry":"Logiciel","location":"Rabat","country":"Maroc",
+                 "website":"https://atlas.test","registration":"RC 12345","description":"Services numériques",
+                 "firstName":"Lina","lastName":"Test","position":"RH","authorized":true}
+                """;
+        return multipart("/api/companies/registration")
+                .file(new MockMultipartFile("details", "details.json", "application/json", details.getBytes()))
+                .file(new MockMultipartFile("proof", "preuve.pdf", "application/pdf", "%PDF-1.7 exemple".getBytes()))
+                .file(new MockMultipartFile("brochure", "fiche.pdf", "application/pdf", "%PDF-1.7 public".getBytes()))
+                .header("X-User-Id", user).header("X-User-Role", role).header("X-User-Email", user+"@atlas.test");
+    }
+
     @Test
-    void shouldCreateCompanyAndRecruiter() throws Exception {
-        String companyJson = """
-                {
-                  "name": "TechNova Maroc",
-                  "industry": "Software Engineering",
-                  "location": "Rabat",
-                  "website": "https://technova.example.com"
-                }
-                """;
-        mockMvc.perform(post("/api/companies")
-                        .header("X-User-Role", "RECRUITER")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(companyJson))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").value(1));
-
-        mockMvc.perform(post("/api/companies")
-                        .header("X-User-Role", "CANDIDATE")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(companyJson))
-                .andExpect(status().isForbidden());
-
-        String recruiterJson = """
-                {
-                  "firstName": "Karim",
-                  "lastName": "El Idrissi",
-                  "email": "karim@technova.example.com",
-                  "position": "Talent Acquisition Lead",
-                  "companyId": 1
-                }
-                """;
-        mockMvc.perform(post("/api/recruiters")
-                        .header("X-User-Id", "42")
-                        .header("X-User-Role", "RECRUITER")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(recruiterJson))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.company.name").value("TechNova Maroc"));
-
-        mockMvc.perform(put("/api/companies/1").header("X-User-Id", "42").header("X-User-Role", "RECRUITER")
-                .contentType(MediaType.APPLICATION_JSON).content(companyJson)).andExpect(status().isOk());
-        mockMvc.perform(put("/api/companies/1").header("X-User-Id", "43").header("X-User-Role", "RECRUITER")
-                .contentType(MediaType.APPLICATION_JSON).content(companyJson)).andExpect(status().isForbidden());
-
+    void createsOneRepresentativeAndKeepsEvidencePrivate() throws Exception {
+        mockMvc.perform(submission("1", "CANDIDATE")).andExpect(status().isForbidden());
+        mockMvc.perform(submission("42", "RECRUITER")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.company.name").value("Atlas Tests"))
+                .andExpect(jsonPath("$.company.registration").doesNotExist());
+        mockMvc.perform(submission("42", "RECRUITER")).andExpect(status().isConflict());
+        mockMvc.perform(submission("43", "RECRUITER")).andExpect(status().isConflict());
+        mockMvc.perform(get("/api/companies/1/brochure")).andExpect(status().isOk())
+                .andExpect(content().string("%PDF-1.7 public"));
+        mockMvc.perform(get("/api/companies/1/proof")).andExpect(status().isNotFound());
+        mockMvc.perform(post("/api/recruiters").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"companyId\":1}")).andExpect(status().isMethodNotAllowed());
         mockMvc.perform(get("/api/recruiters/me").header("X-User-Id", "42"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.email").value("karim@technova.example.com"));
-
-        mockMvc.perform(get("/api/recruiters/me").header("X-User-Id", "99"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isOk()).andExpect(jsonPath("$.email").value("42@atlas.test"));
+        mockMvc.perform(get("/api/recruiters/me").header("X-User-Id", "99")).andExpect(status().isNotFound());
     }
 }

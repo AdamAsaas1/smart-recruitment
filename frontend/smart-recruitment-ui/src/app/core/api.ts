@@ -2,14 +2,26 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 
+export interface LinkedinSource {
+  linkedinId: string | null; linkedinUrl: string; companyName: string; title: string; description: string;
+  location: string; skills: string; qualifications: string; datePosted: string; validThrough: string;
+  employmentType: string; contractType: string | null; remoteMode: string | null;
+}
+export interface Preview { source: LinkedinSource | null; token: string | null; existingId: number | null; }
+
 export interface JobOffer {
+  imported?: boolean;
+  linkedinId?: string; linkedinUrl?: string; sourceCompany?: string; sourceDate?: string; companyConfirmed?: boolean;
   id: number; title: string; description: string; companyId: number; companyName: string | null;
   recruiterId: number | null; location: string | null; contractType: string; remoteMode: string;
   salaryMin: number | null; salaryMax: number | null; requiredSkills: string[];
   status: 'DRAFT' | 'PUBLISHED' | 'EXPIRED' | 'CLOSED'; expiresAt: string | null;
 }
-export interface Company { id: number; name: string; }
-export interface Recruiter { id: number; firstName: string; lastName: string; email: string; company: Company | null; }
+export interface Company {
+  id: number; name: string; industry?: string; location?: string; country?: string; website?: string;
+  description?: string; logoAvailable?: boolean; brochureAvailable?: boolean; documentMatched?: boolean;
+}
+export interface Recruiter { id: number; position?: string; firstName: string; lastName: string; email: string; company: Company | null; }
 export interface Candidate {
   id: number; firstName: string; lastName: string; email: string;
   phone: string | null; city: string | null; skills: string[];
@@ -39,24 +51,41 @@ export interface JobApplication {
   jobTitle: string | null; candidateName: string | null; candidateEmail: string | null; cvFileName: string | null;
 }
 export interface Interview {
+  jobTitle?: string; companyName?: string; jobOfferId: number;
   id: number; applicationId: number; scheduledAt: string; durationMinutes: number; mode: string;
   meetingLinkOrLocation: string | null; status: string;
 }
-export interface AppNotification { id: number; title: string; message: string; readFlag: boolean; createdAt: string; }
+export interface AppNotification { id: number; type: string; applicationId?: number; title: string; message: string; readFlag: boolean; createdAt: string; }
 
 /** Tous les appels passent par le Gateway (/api). */
 @Injectable({ providedIn: 'root' })
 export class Api {
   private http = inject(HttpClient);
 
+  extractOffer(file: File | null, text: string) {
+    const body = new FormData();
+    if (file) body.append('file', file);
+    else body.append('text', text);
+    return this.http.post<Preview>('/api/jobs/linkedin/extract', body);
+  }
+  draft(token: string, body: object) {
+    return this.http.post<{offer: JobOffer; duplicate: boolean}>(`/api/jobs/linkedin/${token}/draft`, body);
+  }
+  confirmCompany(id: number, name: string) {
+    return this.http.patch<JobOffer>(`/api/jobs/linkedin/${id}/confirm`, name);
+  }
+  external(body: object) {
+    return this.http.post<AnalysisReport>('/api/candidates/me/analyses/external', body);
+  }
+  companyOffers() { return this.http.get<JobOffer[]>('/api/jobs/linkedin/company'); }
   offers() { return this.http.get<JobOffer[]>('/api/jobs'); }
   offer(id: number) { return this.http.get<JobOffer>(`/api/jobs/${id}`); }
   createOffer(body: object) { return this.http.post<JobOffer>('/api/jobs', body); }
   setOfferState(id: number, action: 'publish' | 'close') { return this.http.patch<JobOffer>(`/api/jobs/${id}/${action}`, {}); }
 
-  companies() { return this.http.get<Company[]>('/api/companies'); }
+  company(id: number) { return this.http.get<Company>(`/api/companies/${id}`); }
   myRecruiter() { return this.http.get<Recruiter>('/api/recruiters/me'); }
-  createRecruiter(body: object) { return this.http.post<Recruiter>('/api/recruiters', body); }
+  registerCompany(body: FormData) { return this.http.post<Recruiter>('/api/companies/registration', body); }
 
   myProfile() { return this.http.get<Candidate>('/api/candidates/me'); }
   saveProfile(id: number | null, body: object) {
@@ -87,15 +116,20 @@ export class Api {
     return this.http.post<JobApplication>('/api/applications', body);
   }
   myApplications() { return this.http.get<JobApplication[]>('/api/applications/me'); }
-  offerApplications(offerId: number) { return this.http.get<JobApplication[]>(`/api/applications/offer/${offerId}`); }
+  receivedApplications() { return this.http.get<JobApplication[]>('/api/applications/received'); }
   setApplicationStatus(id: number, status: string) {
     return this.http.patch<JobApplication>(`/api/applications/${id}/status`, { status });
   }
 
   interviews(who: 'candidate' | 'recruiter', id: number) { return this.http.get<Interview[]>(`/api/interviews/${who}/${id}`); }
   scheduleInterview(body: object) { return this.http.post<Interview>('/api/interviews', body); }
-  notifications(candidateId: number) { return this.http.get<AppNotification[]>(`/api/notifications/recipient/${candidateId}`); }
-  readNotification(id: number) { return this.http.patch(`/api/notifications/${id}/read`, {}); }
+  moveInterview(id: number, scheduledAt: string) {
+    return this.http.patch<Interview>(`/api/interviews/${id}/reschedule`, { scheduledAt });
+  }
+  cancelInterview(id: number) { return this.http.patch<Interview>(`/api/interviews/${id}/cancel`, {}); }
+  finishInterview(id: number) { return this.http.patch<Interview>(`/api/interviews/${id}/feedback`, {}); }
+  notifications() { return this.http.get<AppNotification[]>('/api/notifications/me'); }
+  readNotification(id?: number) { return this.http.patch(`/api/notifications/${id ?? 'me'}/read`, {}); }
 
   /** Télécharge un CV avec le token : un simple lien n'enverrait pas l'en-tête Authorization. */
   openFile(url: string, fileName: string): Observable<void> {

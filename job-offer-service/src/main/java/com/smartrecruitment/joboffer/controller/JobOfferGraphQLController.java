@@ -45,7 +45,7 @@ public class JobOfferGraphQLController {
 
     @QueryMapping
     public JobOffer jobOfferById(@Argument Long id) {
-        return service.getById(id);
+        return service.publicOffer(id);
     }
 
     @MutationMapping

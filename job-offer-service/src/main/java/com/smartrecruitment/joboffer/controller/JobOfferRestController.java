@@ -53,7 +53,7 @@ public class JobOfferRestController {
 
     @GetMapping("/{id}")
     public JobOffer getById(@PathVariable Long id) {
-        return service.getById(id);
+        return service.publicOffer(id);
     }
 
     @PatchMapping("/{id}/publish")

@@ -3,6 +3,7 @@ import { Login } from './pages/login/login';
 import { authGuard, roleGuard } from './core/auth-guard';
 
 export const routes: Routes = [
+  { path: 'notifications', loadComponent: () => import('./pages/notifications').then(m => m.Notifications), canActivate: [authGuard] },
   { path: 'offres', loadComponent: () => import('./pages/offers/offers').then(m => m.Offers) },
   { path: 'offres/:id', loadComponent: () => import('./pages/offer-detail/offer-detail').then(m => m.OfferDetail) },
   { path: 'offres/:id/analyse', loadComponent: () => import('./pages/cv-analysis/cv-analysis').then(m => m.CvAnalysisPage), canActivate: [roleGuard('CANDIDATE')] },

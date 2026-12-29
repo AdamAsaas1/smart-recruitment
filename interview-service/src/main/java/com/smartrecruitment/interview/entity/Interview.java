@@ -24,6 +24,13 @@ public class Interview {
     private Long candidateId;
 
     private String candidateEmail;
+    private String jobTitle;
+    private String companyName;
+
+    public String getJobTitle() { return jobTitle; }
+    public void setJobTitle(String jobTitle) { this.jobTitle = jobTitle; }
+    public String getCompanyName() { return companyName; }
+    public void setCompanyName(String companyName) { this.companyName = companyName; }
 
     @Column(nullable = false)
     private Long recruiterId;

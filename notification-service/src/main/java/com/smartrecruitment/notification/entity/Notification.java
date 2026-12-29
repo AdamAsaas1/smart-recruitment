@@ -12,6 +12,13 @@ public class Notification {
     private Long id;
 
     private Long recipientId;
+    private Long companyId;
+    private Long applicationId;
+
+    public Long getCompanyId() { return companyId; }
+    public void setCompanyId(Long companyId) { this.companyId = companyId; }
+    public Long getApplicationId() { return applicationId; }
+    public void setApplicationId(Long applicationId) { this.applicationId = applicationId; }
     private String recipientEmail;
 
     @Column(nullable = false)

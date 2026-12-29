@@ -13,5 +13,15 @@ public record InterviewScheduledEvent(
         Instant scheduledAt,
         Integer durationMinutes,
         String mode,
-        String meetingLinkOrLocation
-) implements Serializable {}
+        String meetingLinkOrLocation,
+        String status,
+        String jobTitle,
+        String companyName
+) implements Serializable {
+    public InterviewScheduledEvent(Long interviewId, Long applicationId, Long jobOfferId, Long candidateId,
+            String candidateEmail, Long recruiterId, Instant scheduledAt, Integer durationMinutes,
+            String mode, String meetingLinkOrLocation) {
+        this(interviewId, applicationId, jobOfferId, candidateId, candidateEmail, recruiterId, scheduledAt,
+                durationMinutes, mode, meetingLinkOrLocation, "SCHEDULED", null, null);
+    }
+}

@@ -7,6 +7,22 @@
   <p style="white-space: pre-line">{{ o.description }}</p>
   <h2>Compétences demandées</h2>
   <div class="row">@for (s of o.requiredSkills; track s) { <span class="tag">{{ s }}</span> } @empty { <span class="muted">Non précisées</span> }</div>
+  @if (company(); as c) {
+    <section style="border-block:1px solid #dce4ef;margin:1.5rem 0;padding:1rem 0">
+      <div class="row">
+        @if (c.logoAvailable) { <img [src]="'/api/companies/' + c.id + '/logo'" alt="" width="72" height="72" style="object-fit:contain"> }
+        <div>
+          <h2>{{ c.name }}</h2>
+          <p class="muted">{{ c.industry }} · {{ c.location }} {{ c.country }}</p>
+        </div>
+      </div>
+      <p style="white-space:pre-line">{{ c.description }}</p>
+      <div class="row">
+        @if (c.website) { <a [href]="c.website" target="_blank" rel="noopener noreferrer">Site de l’entreprise ↗</a> }
+        @if (c.brochureAvailable) { <a [href]="'/api/companies/' + c.id + '/brochure'" download>Télécharger la fiche entreprise (PDF)</a> }
+      </div>
+    </section>
+  }
   <br>
   @if (application(); as a) {
   <p class="success" role="status">Candidature envoyée le {{ a.appliedAt | date:'dd/MM/yyyy' }}@if (a.cvFileName) { avec « {{ a.cvFileName }} » }.

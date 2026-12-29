@@ -104,12 +104,14 @@ services:
     environment:
       <<: *service-env
       SPRING_DATASOURCE_URL: jdbc:postgresql://services-db:5432/recruiter_db
+      APP_AGENT_URL: http://ai-cv-agent:8000
     depends_on: *service-depends
     restart: on-failure
 
   job-offer-service:
     build: ./job-offer-service
     environment:
+      APP_AGENT_URL: http://ai-cv-agent:8000
       <<: *service-env
       SPRING_DATASOURCE_URL: jdbc:postgresql://services-db:5432/job_offer_db
     depends_on: *service-depends

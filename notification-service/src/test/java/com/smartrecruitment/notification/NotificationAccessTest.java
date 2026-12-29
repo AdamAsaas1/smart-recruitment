@@ -1,6 +1,7 @@
 package com.smartrecruitment.notification;
 
 import com.smartrecruitment.notification.client.CandidateClient;
+import com.smartrecruitment.notification.client.RecruiterClient;
 import com.smartrecruitment.notification.client.CandidateDto;
 import com.smartrecruitment.notification.controller.NotificationController;
 import com.smartrecruitment.notification.entity.Notification;
@@ -22,7 +23,22 @@ class NotificationAccessTest {
 
     private final NotificationRepository repository = mock(NotificationRepository.class);
     private final CandidateClient candidateClient = mock(CandidateClient.class);
-    private final MockMvc mockMvc = MockMvcBuilders.standaloneSetup(new NotificationController(repository, candidateClient)).build();
+    private final RecruiterClient recruiterClient = mock(RecruiterClient.class);
+    private final MockMvc mockMvc = MockMvcBuilders.standaloneSetup(new NotificationController(repository, candidateClient, recruiterClient)).build();
+
+    @Test
+    void separateCompanyInboxFromCandidateWithSameId() throws Exception {
+        Notification received = new Notification();
+        received.setCompanyId(5L);
+        when(repository.findById(2L)).thenReturn(Optional.of(received));
+        when(recruiterClient.getMe(90L)).thenReturn(new RecruiterClient.Profile(new RecruiterClient.Company(5L)));
+        when(recruiterClient.getMe(91L)).thenReturn(new RecruiterClient.Profile(new RecruiterClient.Company(6L)));
+        String path = "/api/notifications/2/read";
+        mockMvc.perform(patch(path).header("X-User-Id",50).header("X-User-Role","CANDIDATE")).andExpect(status().isForbidden());
+        mockMvc.perform(patch(path).header("X-User-Id",91).header("X-User-Role","RECRUITER")).andExpect(status().isForbidden());
+        mockMvc.perform(patch(path).header("X-User-Id",90).header("X-User-Role","RECRUITER")).andExpect(status().isOk());
+        org.junit.jupiter.api.Assertions.assertTrue(received.isReadFlag());
+    }
 
     @BeforeEach
     void setUp() {

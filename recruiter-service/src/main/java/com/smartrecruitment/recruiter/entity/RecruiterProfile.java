@@ -6,7 +6,8 @@ import jakarta.validation.constraints.NotBlank;
 import java.time.Instant;
 
 @Entity
-@Table(name = "recruiters")
+@Table(name = "recruiters", uniqueConstraints = @UniqueConstraint(
+        name = "uk_recruiters_company", columnNames = "company_id"))
 public class RecruiterProfile {
 
     @Id
@@ -31,7 +32,7 @@ public class RecruiterProfile {
 
     private String position;
 
-    @ManyToOne(fetch = FetchType.EAGER)
+    @OneToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "company_id")
     private Company company;
 

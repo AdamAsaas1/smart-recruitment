@@ -91,6 +91,12 @@ public class ApplicationService {
         return applicationMapper.toDto(saved);
     }
 
+    public List<ApplicationDto> received(Long userId) {
+        var ids = externalServiceClient.companyOfferIds(userId);
+        return applicationRepository.findByOfferIdInOrderByAppliedAtDesc(ids).stream()
+                .map(applicationMapper::toDto).toList();
+    }
+
     public List<ApplicationDto> getMine(Long userId) {
         return applicationRepository.findByCandidateUserIdOrderByAppliedAtDesc(userId)
                 .stream()

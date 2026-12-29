@@ -60,7 +60,7 @@ class InterviewControllerTest {
         when(recruiterClient.getMe(30L)).thenReturn(new RecruiterDto(3L, null));
         when(candidateClient.getMe(50L)).thenReturn(new CandidateDto(5L));
         when(candidateClient.getMe(60L)).thenReturn(new CandidateDto(6L));
-        when(applicationClient.getById(1L, 20L, "RECRUITER")).thenReturn(new ApplicationDto(1L, 10L, 5L, "amina@example.com"));
+        when(applicationClient.getById(1L, 20L, "RECRUITER")).thenReturn(new ApplicationDto(1L, 10L, 5L, "amina@example.com", "SUBMITTED", "Analyste"));
         when(applicationClient.getById(1L, 30L, "RECRUITER")).thenThrow(mock(FeignException.Forbidden.class));
     }
 

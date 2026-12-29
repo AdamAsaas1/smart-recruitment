@@ -55,6 +55,13 @@ public class ApplicationController {
         return applicationService.getByCandidateId(candidateId, userId, role);
     }
 
+    @GetMapping("/received")
+    public List<ApplicationDto> received(@RequestHeader("X-User-Id") Long userId,
+                                         @RequestHeader("X-User-Role") String role) {
+        requireRole(role, "RECRUITER");
+        return applicationService.received(userId);
+    }
+
     @GetMapping("/offer/{offerId}")
     @Operation(summary = "Lister les candidatures reçues pour une offre")
     public List<ApplicationDto> getByOfferId(

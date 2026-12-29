@@ -57,6 +57,8 @@ public class JobOfferService {
     public Page<JobOffer> search(JobOfferFilter filter, int page, int size) {
         Specification<JobOffer> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.or(cb.and(cb.isNull(root.get("linkedinId")), cb.isNull(root.get("companyConfirmed"))),
+                    cb.notEqual(root.get("status"), JobOffer.JobOfferStatus.DRAFT)));
             if (filter != null) {
                 if (filter.keyword() != null && !filter.keyword().isBlank()) {
                     String pattern = "%" + filter.keyword().toLowerCase() + "%";
@@ -127,6 +129,12 @@ public class JobOfferService {
     @Transactional
     public JobOffer publish(Long id) {
         JobOffer offer = getById(id);
+        if (offer.isImported() && (!offer.isCompanyConfirmed() || offer.getExpiresAt() == null
+                || !offer.getExpiresAt().isAfter(Instant.now()) || offer.getContractType() == null
+                || offer.getRemoteMode() == null || offer.getTitle().isBlank() || offer.getDescription().isBlank())) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.CONFLICT, "Vérifiez l’entreprise, les champs requis et la date limite");
+        }
         offer.setStatus(JobOffer.JobOfferStatus.PUBLISHED);
         offer.setPublishedAt(Instant.now());
         return repository.save(offer);
@@ -144,7 +152,17 @@ public class JobOfferService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Job offer not found: " + id));
     }
 
+    public JobOffer publicOffer(Long id) {
+        JobOffer offer = getById(id);
+        if (offer.isImported() && offer.getStatus() == JobOffer.JobOfferStatus.DRAFT) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        return offer;
+    }
+
     public List<JobOffer> listAll() {
-        return repository.findAll(Sort.by(Sort.Direction.DESC, "createdAt"));
+        return repository.findAll(Sort.by(Sort.Direction.DESC, "createdAt")).stream()
+                .filter(o -> !o.isImported() || o.getStatus() != JobOffer.JobOfferStatus.DRAFT)
+                .toList();
     }
 }

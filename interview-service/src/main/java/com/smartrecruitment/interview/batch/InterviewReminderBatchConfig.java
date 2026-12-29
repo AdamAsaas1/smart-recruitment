@@ -34,8 +34,8 @@ public class InterviewReminderBatchConfig {
                     Instant now = Instant.now();
                     Instant next24h = now.plus(24, ChronoUnit.HOURS);
                     List<Interview> upcoming = interviewRepository
-                            .findByStatusAndReminderSentFalseAndScheduledAtBetween(
-                                    Interview.InterviewStatus.SCHEDULED,
+                            .findByStatusInAndReminderSentFalseAndScheduledAtBetween(
+                                    List.of(Interview.InterviewStatus.SCHEDULED, Interview.InterviewStatus.RESCHEDULED),
                                     now,
                                     next24h
                             );

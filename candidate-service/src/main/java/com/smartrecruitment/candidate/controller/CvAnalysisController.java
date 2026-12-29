@@ -26,6 +26,13 @@ public class CvAnalysisController {
         this.analysisService = analysisService;
     }
 
+    public record ExternalRequest(Long cvId, String title, String description, List<String> requiredSkills) {}
+
+    @PostMapping("/analyses/external")
+    public JsonNode external(@RequestHeader("X-User-Id") Long userId, @RequestBody ExternalRequest request) {
+        return analysisService.external(userId, request.cvId(), request.title(), request.description(), request.requiredSkills());
+    }
+
     @PostMapping("/analyses")
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Analyser un de mes CV pour une offre")

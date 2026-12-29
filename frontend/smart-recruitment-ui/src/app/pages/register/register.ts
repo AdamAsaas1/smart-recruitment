@@ -27,8 +27,8 @@ export class Register {
     this.error.set('');
     const { email, password, role } = this.form.getRawValue();
     this.auth.register(email, password, role).pipe(switchMap(() => this.auth.login(email, password))).subscribe({
-      next: () => this.router.navigateByUrl(this.route.snapshot.queryParamMap.get('returnUrl')
-        ?? (role === 'CANDIDATE' ? '/profil' : '/recruteur')),
+      next: () => this.router.navigateByUrl(role === 'RECRUITER' ? '/recruteur'
+        : this.route.snapshot.queryParamMap.get('returnUrl') ?? '/profil'),
       error: err => {
         this.error.set(err.status === 409 ? 'Cet email est déjà utilisé.' : 'Inscription impossible. Réessayez dans un instant.');
         this.loading.set(false);

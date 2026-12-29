@@ -39,7 +39,7 @@ public class OfferAccess {
         }
     }
 
-    private RecruiterDto recruiter(Long userId) {
+    public RecruiterDto recruiter(Long userId) {
         try {
             RecruiterDto me = recruiterClient.getMe(userId);
             if (me.company() != null) {

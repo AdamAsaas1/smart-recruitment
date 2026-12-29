@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "job_offers")
+@Table(name = "job_offers", uniqueConstraints = @UniqueConstraint(columnNames = {"company_id", "linkedin_id"}))
 public class JobOffer {
 
     public enum ContractType { CDI, CDD, FREELANCE, INTERNSHIP }
@@ -23,8 +23,29 @@ public class JobOffer {
     @Column(length = 4000, nullable = false)
     private String description;
 
-    @Column(nullable = false)
+    @Column(name = "company_id", nullable = false)
     private Long companyId;
+
+    @Column(name = "linkedin_id")
+    private String linkedinId;
+    private String sourceCompany;
+    private String sourceDate;
+    private Boolean companyConfirmed;
+
+    public String getLinkedinId() { return linkedinId; }
+    public String getLinkedinUrl() { return linkedinId == null ? null : "https://www.linkedin.com/jobs/view/" + linkedinId + "/"; }
+    public String getSourceCompany() { return sourceCompany; }
+    public String getSourceDate() { return sourceDate; }
+    public boolean isCompanyConfirmed() { return Boolean.TRUE.equals(companyConfirmed); }
+    public boolean isImported() { return companyConfirmed != null || linkedinId != null; }
+    public void confirmCompany() { companyConfirmed = true; }
+
+    public void attachSource(String id, String company, String date) {
+        linkedinId = id;
+        sourceCompany = company;
+        sourceDate = date;
+        companyConfirmed = companyName.equalsIgnoreCase(company.strip());
+    }
 
     private String companyName;
     private Long recruiterId;

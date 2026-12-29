@@ -7,7 +7,10 @@
         <option value="RECRUITER">Recruteur</option>
       </select>
     </label>
-    <label class="label">Email
+    @if (form.controls.role.value === 'RECRUITER') {
+      <p class="notice">Étape 1 sur 2 · Créez votre accès professionnel. À l’étape suivante, préparez la fiche de votre entreprise et un justificatif d’immatriculation en PDF.</p>
+    }
+    <label class="label">{{ form.controls.role.value === 'RECRUITER' ? 'E-mail professionnel' : 'Email' }}
       <input class="field" type="email" formControlName="email" autocomplete="email">
     </label>
     @if (form.controls.email.touched && form.controls.email.invalid) {
@@ -20,7 +23,7 @@
     <small class="error">8 caractères minimum</small>
     }
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
-    <p><button class="btn" [disabled]="loading()">{{ loading() ? 'Inscription...' : 'Créer mon compte' }}</button></p>
+    <p><button class="btn" [disabled]="loading()">{{ loading() ? 'Inscription...' : form.controls.role.value === 'RECRUITER' ? 'Créer mon accès et continuer' : 'Créer mon compte' }}</button></p>
   </form>
   <p>Déjà inscrit ? <a routerLink="/login" queryParamsHandling="preserve">Connexion</a></p>
 </div>

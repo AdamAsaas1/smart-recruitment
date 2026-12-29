@@ -1,22 +1,29 @@
+import { Linkedin } from '../linkedin';
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Observable, forkJoin, map, of, switchMap } from 'rxjs';
-import { Api, Company, Interview, JobApplication, JobOffer, Recruiter, errorMessage } from '../../core/api';
-import { AuthService } from '../../core/auth.service';
+import { Observable, timer, forkJoin, exhaustMap, catchError, EMPTY, finalize } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DestroyRef } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { Api, Interview, JobApplication, JobOffer, Recruiter, errorMessage } from '../../core/api';
+import { CompanyForm } from './company-form';
 import { LabelPipe } from '../../core/labels';
 
-@Component({ selector: 'app-recruiter', imports: [ReactiveFormsModule, DatePipe, LabelPipe], templateUrl: './recruiter.html', styleUrl: './recruiter.css' })
+@Component({ selector: 'app-recruiter', imports: [CompanyForm, Linkedin, ReactiveFormsModule, DatePipe, LabelPipe], templateUrl: './recruiter.html', styleUrl: './recruiter.css' })
 export class RecruiterDashboard {
+  private destroyRef = inject(DestroyRef);
+  private requestedId = Number(inject(ActivatedRoute).snapshot.queryParamMap.get('candidature'));
   private api = inject(Api);
-  private auth = inject(AuthService);
   private fb = inject(FormBuilder).nonNullable;
 
-  readonly statuses = ['SUBMITTED', 'IN_REVIEW', 'INTERVIEW', 'ACCEPTED', 'REJECTED'];
+  readonly statuses = ['SUBMITTED', 'IN_REVIEW', 'ACCEPTED', 'REJECTED'];
+  saving = signal(false);
+  moving = signal<Interview | null>(null);
+  inbox = computed(() => this.applications().filter(a => a.status === 'SUBMITTED'));
 
   recruiter = signal<Recruiter | null>(null);
   needsProfile = signal(false);
-  companies = signal<Company[]>([]);
   offers = signal<JobOffer[]>([]);
   applications = signal<JobApplication[]>([]);
   interviews = signal<Interview[]>([]);
@@ -29,39 +36,38 @@ export class RecruiterDashboard {
   toReview = computed(() => this.applications().filter(a => a.status === 'SUBMITTED').length);
   upcoming = computed(() => this.interviews().filter(i => ['SCHEDULED', 'RESCHEDULED'].includes(i.status)).length);
 
-  profileForm = this.fb.group({
-    firstName: ['', Validators.required], lastName: ['', Validators.required],
-    position: [''], companyId: ['', Validators.required]
-  });
   offerForm = this.fb.group({
     title: ['', Validators.required], description: ['', [Validators.required, Validators.maxLength(4000)]], location: [''],
     contractType: ['CDI'], remoteMode: ['HYBRID'], requiredSkills: [''], publishImmediately: [true]
   });
   interviewForm = this.fb.group({
-    scheduledAt: ['', Validators.required], durationMinutes: [45, Validators.min(15)], mode: ['VIDEO'], meetingLinkOrLocation: ['']
+    scheduledAt: ['', Validators.required], durationMinutes: [45, [Validators.required, Validators.min(15), Validators.max(480)]],
+    mode: ['VIDEO'], meetingLinkOrLocation: ['', [Validators.required, Validators.maxLength(255)]]
   });
 
   constructor() {
     this.api.myRecruiter().subscribe({
-      next: recruiter => this.open(recruiter),
+      next: recruiter => recruiter.company ? this.open(recruiter) : this.needsProfile.set(true),
       error: err => {
         if (err.status !== 404) return this.fail(err);
         this.needsProfile.set(true);
-        this.run(this.api.companies(), list => this.companies.set(list));
       }
     });
   }
 
-  saveProfile(): void {
-    if (this.profileForm.invalid) return this.profileForm.markAllAsTouched();
-    const value = this.profileForm.getRawValue();
-    this.run(this.auth.me().pipe(switchMap(user =>
-      this.api.createRecruiter({ ...value, companyId: Number(value.companyId), email: user.email }))),
-      recruiter => { this.needsProfile.set(false); this.open(recruiter); });
-  }
-
   applicationsOf(offer: JobOffer): JobApplication[] {
     return this.applications().filter(a => a.offerId === offer.id);
+  }
+
+  imported(offer: JobOffer) {
+    this.offers.update(list => [offer, ...list.filter(item => item.id !== offer.id)]);
+    this.message.set('Brouillon importé disponible.');
+  }
+
+  confirm(offer: JobOffer) {
+    const name = window.prompt('Vérifiez votre autorisation et saisissez le nom de votre entreprise pour confirmer cette attribution : ' + offer.companyName);
+    if (name) this.run(this.api.confirmCompany(offer.id, name), changed =>
+      this.offers.update(list => list.map(item => item.id === changed.id ? changed : item)));
   }
 
   createOffer(): void {
@@ -94,34 +100,103 @@ export class RecruiterDashboard {
     this.run(this.api.openFile(`/api/applications/${application.id}/cv`, application.cvFileName!), () => {});
   }
 
-  schedule(): void {
-    if (this.interviewForm.invalid) return this.interviewForm.markAllAsTouched();
-    const application = this.planning()!;
-    const value = this.interviewForm.getRawValue();
+  examine(application: JobApplication) {
+    document.getElementById('application-' + application.id)?.scrollIntoView({behavior: 'smooth', block: 'center'});
+  }
+
+  active(application: JobApplication) {
+    return this.interviews().find(i => i.applicationId === application.id && i.jobOfferId === application.offerId
+      && ['SCHEDULED', 'RESCHEDULED'].includes(i.status));
+  }
+
+  plan(application: JobApplication, current?: Interview) {
     this.error.set('');
-    this.api.scheduleInterview({
-      ...value, scheduledAt: new Date(value.scheduledAt).toISOString(), applicationId: application.id, jobOfferId: application.offerId,
+    this.interviewForm.reset();
+    this.moving.set(current ?? null);
+    if (current) {
+      const date = new Date(current.scheduledAt);
+      this.interviewForm.patchValue({
+        scheduledAt: new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16),
+        durationMinutes: current.durationMinutes, mode: current.mode, meetingLinkOrLocation: current.meetingLinkOrLocation ?? ''
+      });
+    }
+    this.planning.set(this.planning()?.id === application.id ? null : application);
+  }
+
+  schedule(): void {
+    const application = this.planning();
+    if (!application || this.saving()) return;
+    const value = this.interviewForm.getRawValue();
+    const date = new Date(value.scheduledAt);
+    const current = this.moving();
+    if (!(date.getTime() > Date.now())) return this.error.set('Choisissez une date future.');
+    if (!current && (this.interviewForm.invalid || !value.meetingLinkOrLocation.trim())) {
+      return this.error.set('Indiquez la durée (15 à 480 min) et les coordonnées de l’entretien.');
+    }
+    if (!current && value.mode === 'VIDEO' && !/^https:\/\/[^/\s]+/.test(value.meetingLinkOrLocation.trim())) {
+      return this.error.set('Saisissez un lien de visioconférence en https://.');
+    }
+    const scheduledAt = date.toISOString();
+    const action = current ? this.api.moveInterview(current.id, scheduledAt) : this.api.scheduleInterview({
+      ...value, scheduledAt, applicationId: application.id, jobOfferId: application.offerId,
       candidateId: application.candidateId, candidateEmail: application.candidateEmail, recruiterId: this.recruiter()!.id
-    }).subscribe({
-      next: interview => {
-        this.interviews.update(list => [...list, interview]);
-        this.planning.set(null);
-        this.interviewForm.reset();
-        if (application.status !== 'INTERVIEW') this.changeStatus(application, 'INTERVIEW');
-        this.message.set('Entretien planifié, le candidat est prévenu.');
-      },
-      error: err => err.status === 409 ? this.error.set('Vous avez déjà un entretien à cette heure.') : this.fail(err)
+    });
+    this.updateInterview(action, application, current ? 'déplacé' : 'planifié');
+  }
+
+  cancel(interview: Interview, application: JobApplication) {
+    if (confirm('Annuler cet entretien et prévenir le candidat ?')) {
+      this.updateInterview(this.api.cancelInterview(interview.id), application, 'annulé');
+    }
+  }
+
+  finish(interview: Interview) {
+    if (new Date(interview.scheduledAt).getTime() > Date.now()) {
+      this.error.set('L’entretien n’a pas encore commencé.');
+      return;
+    }
+    this.run(this.api.finishInterview(interview.id), done => {
+      this.interviews.update(list => list.map(i => i.id === done.id ? done : i));
+      this.planning.set(null);
+      this.message.set('Entretien terminé. Vous pouvez maintenant choisir la suite de la candidature.');
     });
   }
 
-  private open(recruiter: Recruiter): void {
+  private updateInterview(action: Observable<Interview>, application: JobApplication, verb: string) {
+    this.saving.set(true);
+    this.error.set('');
+    action.pipe(finalize(() => this.saving.set(false))).subscribe({
+      next: interview => {
+        this.interviews.update(list => [...list.filter(i => i.id !== interview.id), interview]);
+        this.planning.set(null);
+        const status = interview.status === 'CANCELLED' ? 'IN_REVIEW' : 'INTERVIEW';
+        this.applications.update(list => list.map(a => a.id === application.id ? {...a, status} : a));
+        this.message.set('Entretien ' + verb + '. Notification envoyée dans l’espace candidat.');
+      },
+      error: err => err.status === 409 ? this.error.set('Créneau indisponible ou candidature déjà traitée.') : this.fail(err)
+    });
+  }
+
+  open(recruiter: Recruiter): void {
+    this.needsProfile.set(false);
     this.recruiter.set(recruiter);
-    this.run(this.api.interviews('recruiter', recruiter.id), list => this.interviews.set(list));
-    this.run(this.api.offers().pipe(
-      map(offers => offers.filter(o => o.companyId === recruiter.company?.id)),
-      switchMap(offers => (offers.length ? forkJoin(offers.map(o => this.api.offerApplications(o.id))) : of([] as JobApplication[][]))
-        .pipe(map(lists => ({ offers, applications: lists.flat() }))))
-    ), data => { this.offers.set(data.offers); this.applications.set(data.applications); });
+    timer(0, 15000).pipe(
+      exhaustMap(() => forkJoin({
+        offers: this.api.companyOffers(),
+        applications: this.api.receivedApplications(),
+        interviews: this.api.interviews('recruiter', recruiter.id)
+      }).pipe(catchError(err => { this.fail(err); return EMPTY; }))),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(data => {
+      this.offers.set(data.offers);
+      this.applications.set(data.applications);
+      this.interviews.set(data.interviews);
+      const requested = data.applications.find(a => a.id === this.requestedId);
+      if (requested) {
+        this.requestedId = 0;
+        setTimeout(() => this.examine(requested));
+      }
+    });
   }
 
   private run<T>(call: Observable<T>, done: (value: T) => void): void {

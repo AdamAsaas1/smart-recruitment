@@ -34,10 +34,14 @@ public class InterviewAccess {
         if ("ADMIN".equals(role)) {
             return req;
         }
-        Long recruiterId = ask(() -> recruiterClient.getMe(userId).id());
+        var recruiter = ask(() -> recruiterClient.getMe(userId));
         ApplicationDto application = ask(() -> applicationClient.getById(req.applicationId(), userId, role));
+        if ("ACCEPTED".equals(application.status()) || "REJECTED".equals(application.status())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Candidature déjà traitée");
+        }
         return new ScheduleInterviewRequest(application.id(), application.offerId(), application.candidateId(), application.candidateEmail(),
-                recruiterId, req.scheduledAt(), req.durationMinutes(), req.mode(), req.meetingLinkOrLocation());
+                recruiter.id(), req.scheduledAt(), req.durationMinutes(), req.mode(), req.meetingLinkOrLocation(),
+                application.jobTitle(), recruiter.company() == null ? null : recruiter.company().name());
     }
 
     public void requireCandidate(Long userId, String role, Long candidateId) {

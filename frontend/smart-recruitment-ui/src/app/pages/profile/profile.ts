@@ -1,3 +1,4 @@
+import { Linkedin } from '../linkedin';
 import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -5,7 +6,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Api, Candidate, Cv, errorMessage } from '../../core/api';
 import { AuthService } from '../../core/auth.service';
 
-@Component({ selector: 'app-profile', imports: [ReactiveFormsModule, DatePipe], templateUrl: './profile.html' })
+@Component({ selector: 'app-profile', imports: [Linkedin, ReactiveFormsModule, DatePipe], templateUrl: './profile.html' })
 export class Profile {
   private api = inject(Api);
   private router = inject(Router);

@@ -49,6 +49,14 @@ public class CvAnalysisService {
         this.objectMapper = objectMapper;
     }
 
+    public JsonNode external(Long userId, Long cvId, String title, String description, List<String> skills) {
+        if (cvId == null || description == null || description.isBlank() || description.length() > 20000) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Description ou CV manquant");
+        }
+        var cv = cvService.download(userId, cvId);
+        return agentClient.analyze(cv.content(), new OfferDto(0L, title, description, "", "EXTERNAL", skills));
+    }
+
     public AnalysisDto analyze(Long userId, AnalysisRequest request) {
         CvDocumentService.CvFile cv = cvService.download(userId, request.cvId()); // vérifie le propriétaire
         OfferDto offer = fromOffers(() -> jobOfferClient.getOffer(request.offerId()));

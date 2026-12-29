@@ -27,7 +27,7 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
     private static final List<String> PUBLIC_PATHS = List.of("/api/auth/register", "/api/auth/login");
 
     // consultation libre (GET seulement) : la liste et le détail des offres et des entreprises
-    private static final Pattern PUBLIC_GET = Pattern.compile("/api/(jobs|companies)(/\\d+)?");
+    private static final Pattern PUBLIC_GET = Pattern.compile("/api/((jobs|companies)(/\\d+)?|companies/\\d+/(logo|brochure))");
 
     private final SecretKey key;
 
@@ -62,6 +62,7 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
         // 4. écrire qui est connecté, pour les services
         ServerHttpRequest request = exchange.getRequest().mutate()
             .header("X-User-Id", claims.getSubject())
+            .header("X-User-Email", claims.get("email", String.class))
             .header("X-User-Role", claims.get("role", String.class))
             .build();
 

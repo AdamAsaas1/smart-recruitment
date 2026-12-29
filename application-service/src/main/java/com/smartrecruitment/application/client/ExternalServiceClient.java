@@ -26,6 +26,10 @@ public class ExternalServiceClient {
         return jobOfferClient.getOfferById(offerId);
     }
 
+    public java.util.List<Long> companyOfferIds(Long userId) {
+        return jobOfferClient.companyOffers(userId, "RECRUITER").stream().map(OfferDto::id).toList();
+    }
+
     @CircuitBreaker(name = "candidateService", fallbackMethod = "candidateFallback")
     public CandidateDto getCandidateById(Long candidateId) {
         return candidateClient.getCandidateById(candidateId);

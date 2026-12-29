@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Api, Candidate, Cv, JobApplication, JobOffer, errorMessage } from '../../core/api';
+import { Api, Candidate, Company, Cv, JobApplication, JobOffer, errorMessage } from '../../core/api';
 import { AuthService } from '../../core/auth.service';
 import { LabelPipe } from '../../core/labels';
 
@@ -15,6 +15,7 @@ export class OfferDetail {
   // « Postuler avec ce CV » depuis une analyse
   private wantedCvId = Number(this.route.queryParamMap.get('cv'));
 
+  company = signal<Company | null>(null);
   offer = signal<JobOffer | null>(null);
   profile = signal<Candidate | null>(null);
   cvs = signal<Cv[]>([]);
@@ -31,7 +32,10 @@ export class OfferDetail {
 
   constructor() {
     this.api.offer(this.offerId).subscribe({
-      next: offer => this.offer.set(offer),
+      next: offer => {
+        this.offer.set(offer);
+        this.api.company(offer.companyId).subscribe({ next: company => this.company.set(company), error: () => this.company.set(null) });
+      },
       error: err => this.error.set(err.status === 404 ? 'Cette offre n\'existe pas.' : errorMessage(err, 'Impossible de charger l\'offre.'))
     });
     if (this.auth.hasRole('CANDIDATE')) {

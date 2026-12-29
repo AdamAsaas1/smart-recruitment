@@ -4,12 +4,16 @@ Il ne garde rien : ni fichier, ni texte, ni rapport.
 """
 from __future__ import annotations
 
+import re
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from .vocabulary import fold
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
 from .analyzer import analyze, match_offers
 from .documents import UnreadableCv, extract_text
 from .rewriter import provider, rewrite
+
+from .offer_import import extract_offer, read_document
 
 app = FastAPI(title="SmartRecruitment - Agent CV", version="1.0")
 
@@ -46,6 +50,28 @@ def _parse(schema, value: str):
 @app.get("/health")
 def health() -> dict:
     return {"status": "UP"}
+
+
+@app.post("/offer-import")
+def import_offer(file: UploadFile | None = File(None), text: str = Form("")):
+    if file:
+        text = read_document(file.file.read(8 * 1024 * 1024 + 1))
+    return extract_offer(text)
+
+
+@app.post("/company-check")
+def company_check(file: UploadFile, name: str = Form(...), registration: str = Form(...)):
+    data = file.file.read(4 * 1024 * 1024 + 1)
+    if not data.startswith(b"%PDF-") or len(data) > 4 * 1024 * 1024:
+        raise HTTPException(415)
+    text = fold(read_document(data))
+    words = re.findall(r"[^\W_]+", fold(name))
+    if not words or not re.search(r"(?<!\w)" + r"[\W_]+".join(words) + r"(?!\w)", text):
+        raise HTTPException(422, "Nom absent du justificatif")
+    identifier = re.sub("[^a-z0-9]", "", fold(registration))
+    if not identifier or not re.search(r"(?<!\w)" + r"[ .\-/]*".join(identifier) + r"(?!\w)", text):
+        raise HTTPException(422, "Identifiant absent du justificatif")
+    return {"matched": True}
 
 
 @app.post("/analyze")
