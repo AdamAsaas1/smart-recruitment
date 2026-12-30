@@ -48,6 +48,32 @@ class JobOfferServiceTest {
     @Autowired
     private Job expireJobOffersJob;
 
+    @Autowired
+    private com.smartrecruitment.joboffer.service.JobOfferService offers;
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void importedDraftIsPrivateUntilPublication() {
+        JobOffer draft = new JobOffer();
+        draft.setTitle("Analyste");
+        draft.setDescription("Analyse des besoins");
+        draft.setCompanyId(74L);
+        draft.setCompanyName("Atlas");
+        draft.attachSource(null, "Atlas", "");
+        draft.setStatus(JobOffer.JobOfferStatus.DRAFT);
+        Long id = offerRepository.saveAndFlush(draft).getId();
+
+        assertThat(offers.listAll()).extracting(JobOffer::getId).doesNotContain(id);
+        var error = org.junit.jupiter.api.Assertions.assertThrows(
+                org.springframework.web.server.ResponseStatusException.class, () -> offers.publicOffer(id));
+        assertThat(error.getStatusCode().value()).isEqualTo(404);
+
+        draft.setStatus(JobOffer.JobOfferStatus.PUBLISHED);
+        offerRepository.saveAndFlush(draft);
+        assertThat(offers.publicOffer(id).getTitle()).isEqualTo("Analyste");
+        assertThat(offers.listAll()).extracting(JobOffer::getId).contains(id);
+    }
+
     @Test
     void shouldSearchViaGraphQlAndExpireOverdueOffersViaSpringBatch() throws Exception {
         JobOffer active = new JobOffer();
