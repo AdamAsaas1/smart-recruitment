@@ -35,6 +35,10 @@ class RecruiterControllerTest {
     CompanyProofChecker checker;
 
     private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder submission(String user, String role) {
+        return submission(user, role, "%PDF-1.7 exemple");
+    }
+
+    private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder submission(String user, String role, String proof) {
         String details = """
                 {"name":"Atlas Tests","industry":"Logiciel","location":"Rabat","country":"Maroc",
                  "website":"https://atlas.test","registration":"RC 12345","description":"Services numériques",
@@ -42,9 +46,15 @@ class RecruiterControllerTest {
                 """;
         return multipart("/api/companies/registration")
                 .file(new MockMultipartFile("details", "details.json", "application/json", details.getBytes()))
-                .file(new MockMultipartFile("proof", "preuve.pdf", "application/pdf", "%PDF-1.7 exemple".getBytes()))
+                .file(new MockMultipartFile("proof", "preuve.pdf", "application/pdf", proof.getBytes()))
                 .file(new MockMultipartFile("brochure", "fiche.pdf", "application/pdf", "%PDF-1.7 public".getBytes()))
                 .header("X-User-Id", user).header("X-User-Role", role).header("X-User-Email", user+"@atlas.test");
+    }
+
+    @Test
+    void refusesToPublishPrivateProofAsCompanyBrochure() throws Exception {
+        mockMvc.perform(submission("83", "RECRUITER", "%PDF-1.7 public")).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/recruiters/me").header("X-User-Id", "83")).andExpect(status().isNotFound());
     }
 
     @Test
