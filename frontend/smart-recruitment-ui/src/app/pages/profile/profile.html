@@ -1,0 +1,40 @@
+<section class="panel">
+  <h1>Mon profil candidat</h1>
+  <form [formGroup]="form" (ngSubmit)="save()">
+    <div class="grid2">
+      <label class="label">Prénom <input class="field" formControlName="firstName" autocomplete="given-name"></label>
+      <label class="label">Nom <input class="field" formControlName="lastName" autocomplete="family-name"></label>
+      <label class="label">Email <input class="field" type="email" formControlName="email"></label>
+      <label class="label">Téléphone <input class="field" type="tel" formControlName="phone"></label>
+      <label class="label">Ville <input class="field" formControlName="city"></label>
+      <label class="label">Compétences (séparées par des virgules) <input class="field" formControlName="skills"></label>
+    </div>
+    @if (form.touched && form.invalid) { <p class="error">Prénom, nom et email valide sont obligatoires.</p> }
+    <p><button class="btn">Enregistrer</button></p>
+  </form>
+  @if (message()) { <p class="success" role="status">{{ message() }}</p> }
+  @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+</section>
+
+@if (profile()) {
+<app-linkedin [cvs]="cvs()" />
+<section class="panel">
+  <h2>Mes CV</h2>
+  <p class="muted">Vos CV sont privés. Le recruteur reçoit seulement celui que vous envoyez avec une candidature.</p>
+  <ul class="list">
+    @for (cv of cvs(); track cv.id) {
+    <li class="row between">
+      <span>{{ cv.fileName }} <span class="muted">({{ cv.uploadedAt | date:'dd/MM/yyyy HH:mm' }})</span>
+        @if (cv.submitted) { <span class="tag">Déjà envoyé</span> }</span>
+      <span class="row">
+        <button type="button" class="btn ghost" (click)="view(cv)">Consulter</button>
+        <button type="button" class="btn danger" (click)="remove(cv)">Supprimer</button>
+      </span>
+    </li>
+    } @empty { <li>Aucun CV enregistré.</li> }
+  </ul>
+  <label class="label">Importer un CV (PDF ou DOCX, 10 Mo maximum)
+    <input #file class="field" type="file" accept=".pdf,.docx" (change)="upload(file)">
+  </label>
+</section>
+}

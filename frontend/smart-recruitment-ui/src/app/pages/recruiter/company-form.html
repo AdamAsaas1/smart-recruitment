@@ -1,0 +1,54 @@
+<section class="panel">
+  <h2>Représenter mon entreprise</h2>
+  <p>Chaque entreprise dispose d’un seul compte recruteur. Vous pouvez représenter votre propre société ou celle qui vous emploie.</p>
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <fieldset [disabled]="busy()">
+      <h3>Représentant</h3>
+      <div class="columns">
+        <label class="label">Prénom<input class="field" formControlName="firstName" maxlength="100" autocomplete="given-name"></label>
+        <label class="label">Nom<input class="field" formControlName="lastName" maxlength="100" autocomplete="family-name"></label>
+        <label class="label">Fonction<input class="field" formControlName="position" maxlength="150" placeholder="Responsable RH, dirigeant…"></label>
+      </div>
+      <h3>Fiche visible par les candidats</h3>
+      <div class="columns">
+        <label class="label">Raison sociale<input class="field" formControlName="name" maxlength="180" autocomplete="organization"></label>
+        <label class="label">Secteur d’activité<input class="field" formControlName="industry" maxlength="150"></label>
+        <label class="label">Ville<input class="field" formControlName="location" maxlength="150"></label>
+        <label class="label">Pays<input class="field" formControlName="country" maxlength="80"></label>
+      </div>
+      <label class="label">Site web (facultatif)
+        <input type="url" class="field" formControlName="website" placeholder="https://entreprise.ma" maxlength="250">
+        <small>Utilisez le même domaine que votre e-mail professionnel.</small>
+      </label>
+      <label class="label">Présentation
+        <textarea rows="5" class="field" formControlName="description" maxlength="2000" placeholder="Décrivez votre activité, votre équipe et les conditions de travail."></textarea>
+      </label>
+      <div class="columns">
+        <label class="label">Logo (facultatif)
+          <input type="file" class="field" accept="image/png,image/jpeg" (change)="select($event,'logo')">
+          <small>PNG ou JPEG · 1 Mo · 2 000 × 2 000 px maximum</small>
+        </label>
+        <label class="label">Fiche de présentation publique (facultatif)
+          <input type="file" class="field" accept="application/pdf" (change)="select($event,'brochure')">
+          <small>PDF de 4 Mo maximum, téléchargeable depuis vos offres.</small>
+        </label>
+      </div>
+      <section class="private">
+        <h3>Contrôle automatique privé</h3>
+        <p>Le service recherche la raison sociale et le numéro d’immatriculation dans votre justificatif. Le PDF est supprimé après lecture.</p>
+        <div class="columns">
+          <label class="label">ICE ou numéro d’immatriculation
+            <input class="field" formControlName="registration" maxlength="60" placeholder="Numéro tel qu’il figure sur le document">
+          </label>
+          <label class="label">Justificatif d’immatriculation
+            <input type="file" class="field" accept="application/pdf" (change)="select($event,'proof')">
+            <small>Extrait du registre ou attestation · PDF de 5 pages et 4 Mo maximum</small>
+          </label>
+        </div>
+        <label><input type="checkbox" formControlName="authorized"> Je suis habilité à représenter cette entreprise et à publier ses offres.</label>
+      </section>
+      @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+      <button class="btn" [disabled]="busy()">{{ busy() ? 'Contrôle du document…' : 'Vérifier et créer mon entreprise' }}</button>
+    </fieldset>
+  </form>
+</section>

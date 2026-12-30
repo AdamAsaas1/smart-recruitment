@@ -12,7 +12,7 @@ flowchart TB
         GW[API Gateway<br/>:8080<br/>routage + CORS + JWT]
         EU[Eureka<br/>Discovery Server :8761]
         CS[Config Server<br/>:8888]
-        REPO[(config-repo/)]
+        REPO[(config/application.yml<br/>config commune)]
     end
 
     subgraph Microservices
@@ -59,7 +59,7 @@ flowchart TB
 ```
 
 ## Démarrage d'un microservice
-1. Il lit `spring.application.name` et demande sa configuration au **Config Server** (`config-repo/<nom>.yml` + `application.yml` commun).
+1. Il lit son propre `application.yml` (nom, port, base) et demande la configuration commune au **Config Server** (`config-server/src/main/resources/config/application.yml` : adresse d'Eureka, clé et durée du JWT).
 2. Il se connecte à **sa** base PostgreSQL.
 3. Il s'enregistre dans **Eureka** sous son nom (ex : `JOB-OFFER-SERVICE`).
 4. La **Gateway** le trouve via Eureka (`lb://JOB-OFFER-SERVICE`) et répartit la charge.

@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>SmartRecruitment – Cahier des charges, conception et planification</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Calibri, Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #1d2433; margin: 0; }
+  h1, h2, h3 { color: #12305a; line-height: 1.2; }
+  h1 { font-size: 20pt; margin: 0 0 6px; }
+  h2 { font-size: 14.5pt; margin: 22px 0 8px; padding-bottom: 4px; border-bottom: 2px solid #1f5fa8; break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 16px 0 6px; break-after: avoid; }
+  p { margin: 5px 0 8px; }
+  ul { margin: 4px 0 8px; padding-left: 20px; }
+  li { margin: 2px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; font-size: 9.5pt; break-inside: auto; }
+  tr { break-inside: avoid; }
+  th { background: #12305a; color: #fff; text-align: left; padding: 5px 7px; font-weight: 600; }
+  td { border-bottom: 1px solid #d5dbe5; padding: 4px 7px; vertical-align: top; }
+  tr:nth-child(even) td { background: #f4f7fb; }
+  code { font-family: Consolas, monospace; font-size: 9pt; background: #eef2f7; padding: 0 3px; border-radius: 3px; }
+  .part { break-before: page; }
+  .part-title { background: #12305a; color: #fff; padding: 14px 18px; border-radius: 6px; margin: 0 0 14px; }
+  .part-title h1 { color: #fff; margin: 0; }
+  .part-title p { margin: 4px 0 0; color: #c9d8ee; }
+  figure { margin: 10px 0 14px; text-align: center; break-inside: avoid; }
+  figcaption { font-size: 9pt; color: #55607a; margin-top: 4px; font-style: italic; }
+  figure img { max-width: 100%; max-height: 225mm; }
+  @page paysage { size: A4 landscape; margin: 12mm; }
+  .wide-block { page: paysage; }
+  .wide-block h2 { margin-top: 0; }
+  figure.wide { margin: 4px 0 0; }
+  figure.wide img { max-height: 150mm; }
+  .wide-block .part-title { padding: 8px 14px; margin-bottom: 6px; }
+  .wide-block .part-title + h2 + p + figure img { max-height: 118mm; }
+  .note { background: #eef5ff; border-left: 4px solid #1f5fa8; padding: 7px 11px; margin: 8px 0 12px; font-size: 9.8pt; }
+  .tag { display: inline-block; padding: 0 6px; border-radius: 3px; font-size: 8.5pt; font-weight: 600; }
+  .must { background: #fde2e1; color: #9b1c1c; } .should { background: #fff1c7; color: #7a5300; } .could { background: #dff3e4; color: #1d6b34; }
+  /* Couverture */
+  .cover { height: 260mm; display: flex; flex-direction: column; justify-content: space-between; }
+  .cover .band { border-left: 8px solid #1f5fa8; padding: 6px 0 6px 18px; margin-top: 40mm; }
+  .cover .band h1 { font-size: 30pt; margin-bottom: 4px; }
+  .cover .band .sub { font-size: 14pt; color: #1f5fa8; font-weight: 600; }
+  .cover .band .desc { font-size: 11pt; color: #55607a; margin-top: 10px; }
+  .cover table { width: auto; min-width: 60%; font-size: 10.5pt; }
+  .cover td { border: none; padding: 3px 18px 3px 0; background: none !important; }
+  .cover td:first-child { color: #55607a; font-weight: 600; }
+  .toc { break-before: page; }
+  .toc ol { padding-left: 18px; } .toc li { margin: 3px 0; }
+</style>
+</head>
+<body>
+
+<!-- ============================ COUVERTURE ============================ -->
+<section class="cover">
+  <div class="band">
+    <h1>SmartRecruitment</h1>
+    <div class="sub">Cahier des charges · Conception · Planification</div>
+    <div class="desc">Plateforme de recrutement en ligne basée sur une architecture microservices<br>Spring Boot · Spring Cloud · Angular</div>
+  </div>
+  <table>
+    <tr><td>Module</td><td>JEE : Spring Boot, Spring Cloud et Angular (projet de fin de module, sujet 7)</td></tr>
+    <tr><td>Encadrant</td><td>Pr. BAKKALI YEDRI Othman</td></tr>
+    <tr><td>Établissement</td><td>EMSI Tanger · 5<sup>e</sup> année, Développement Digital et Systèmes d'Information</td></tr>
+    <tr><td>Équipe</td><td>Adam ASAAS (chef de projet) · Adam BIBILOU · Chafiq MOUYAH · Nizar BELKHADIRE</td></tr>
+    <tr><td>Version</td><td>1.0 du 09/12/2026</td></tr>
+  </table>
+</section>
+
+<!-- ============================ SOMMAIRE ============================ -->
+<section class="toc">
+  <h2>Sommaire</h2>
+  <ol>
+    <li><b>Partie 1 : Cahier des charges</b> : contexte, objectifs, périmètre, acteurs, besoins fonctionnels et non fonctionnels, règles de gestion, contraintes, livrables, critères d'acceptation</li>
+    <li><b>Partie 2 : Conception</b> : architecture, cas d'utilisation, diagramme de classes, cycle de vie d'une candidature, diagrammes de séquence, communication entre services, sécurité, déploiement</li>
+    <li><b>Partie 3 : Planification</b> : méthode de travail, répartition des rôles, diagramme de Gantt, jalons, tâches par semaine, matrice RACI, risques</li>
+  </ol>
+  <div class="note">Ce dossier sert de référence commune à l'équipe. Les détails techniques à jour (endpoints, DTO, événements) se trouvent aussi dans le dépôt Git : <code>docs/CONTRATS-API.md</code>, <code>docs/EQUIPE.md</code> et <code>docs/PLANNING.md</code>.</div>
+</section>
+
+<!-- ============================ PARTIE 1 ============================ -->
+<section class="part">
+  <div class="part-title"><h1>Partie 1 : Cahier des charges</h1><p>Ce que la plateforme doit faire, et dans quelles conditions</p></div>
+
+  <h2>1. Contexte et problématique</h2>
+  <p>Dans beaucoup d'entreprises, le recrutement passe encore par des e-mails, des tableurs et des appels téléphoniques. Les offres sont publiées à plusieurs endroits, les CV arrivent dans des boîtes mail différentes, et le candidat ne sait pas où en est sa candidature. Le recruteur, lui, perd du temps à trier, relancer et planifier les entretiens à la main.</p>
+  <p><b>Problématique :</b> créer une plateforme de recrutement qui permet aux entreprises de publier leurs offres et de gérer les candidatures de bout en bout, et aux candidats de postuler en ligne et de suivre leurs démarches.</p>
+
+  <h2>2. Objectifs</h2>
+  <ul>
+    <li><b>Centraliser</b> les offres, les candidatures, les CV et les entretiens au même endroit.</li>
+    <li><b>Informer automatiquement</b> le candidat et le recruteur à chaque étape (candidature reçue, statut modifié, entretien planifié).</li>
+    <li><b>Donner une vision claire</b> au recruteur grâce à un tableau de bord (offres actives, candidatures par statut, entretiens à venir).</li>
+    <li><b>Mettre en œuvre une architecture microservices</b> fiable : chaque service est indépendant, a sa propre base de données, et une panne d'un service ne bloque pas toute la plateforme.</li>
+  </ul>
+
+  <h2>3. Périmètre</h2>
+  <table>
+    <tr><th style="width:50%">Inclus dans le projet</th><th>Hors périmètre</th></tr>
+    <tr><td>Comptes et connexion (candidat, recruteur, administrateur)</td><td>Paiement et abonnements payants pour les entreprises</td></tr>
+    <tr><td>Profils entreprise, recruteur et candidat</td><td>Visioconférence intégrée (seul le lien ou le lieu est saisi)</td></tr>
+    <tr><td>Publication, recherche et clôture des offres</td><td>Analyse automatique des CV par intelligence artificielle</td></tr>
+    <tr><td>Dépôt de CV (PDF) et candidature en ligne</td><td>Application mobile native</td></tr>
+    <tr><td>Suivi du statut des candidatures</td><td>Envoi réel d'e-mails ou de SMS (les notifications restent dans l'application)</td></tr>
+    <tr><td>Planification et annulation des entretiens</td><td>Mise en production sur un serveur public</td></tr>
+    <tr><td>Notifications dans l'application et tableau de bord recruteur</td><td></td></tr>
+  </table>
+
+  <h2>4. Acteurs</h2>
+  <table>
+    <tr><th style="width:20%">Acteur</th><th>Description</th></tr>
+    <tr><td><b>Visiteur</b></td><td>Personne non connectée : elle consulte et recherche les offres, et peut créer un compte.</td></tr>
+    <tr><td><b>Candidat</b></td><td>Gère son profil et son CV, postule aux offres, suit ses candidatures, consulte ses entretiens et ses notifications.</td></tr>
+    <tr><td><b>Recruteur</b></td><td>Gère son entreprise et ses offres, étudie les candidatures, change leur statut, planifie les entretiens, consulte son tableau de bord.</td></tr>
+    <tr><td><b>Administrateur</b></td><td>Supervise la plateforme : gestion des comptes et modération des offres.</td></tr>
+    <tr><td><b>Système (tâche planifiée)</b></td><td>Acteur technique : clôture chaque nuit les offres dont la date limite est dépassée (Spring Batch).</td></tr>
+  </table>
+
+  <h2>5. Besoins fonctionnels</h2>
+  <p>Priorités (méthode MoSCoW) : <span class="tag must">Must</span> indispensable à la démo · <span class="tag should">Should</span> important · <span class="tag could">Could</span> bonus si le temps le permet.</p>
+  <table>
+    <tr><th style="width:8%">ID</th><th style="width:18%">Module</th><th>Besoin</th><th style="width:11%">Priorité</th></tr>
+    <tr><td>BF-01</td><td>Authentification</td><td>Créer un compte (candidat ou recruteur) avec e-mail et mot de passe</td><td><span class="tag must">Must</span></td></tr>
+    <tr><td>BF-02</td><td>Authentification</td><td>Se connecter et recevoir un jeton JWT ; accès aux pages selon le rôle</td><td><span class="tag must">Must</span></td></tr>
+    <tr><td>BF-03</td><td>Recruteurs</td><td>Créer et modifier le profil de l'entreprise et du recruteur</td><td><span class="tag must">Must</span></td></tr>
+    <tr><td>BF-04</td><td>Offres</td><td>Publier, modifier et clôturer une offre d'emploi</td><td><span class="tag must">Must</span></td></tr>
+    <tr><td>BF-05</td><td>Offres</td><td>Rechercher des offres par mot-clé, ville et type de contrat, avec pagination</td><td><span class="tag must">Must</span></td></tr>
+    <tr><td>BF-06</td><td>Candidats</td><td>Créer et modifier son profil (coordonnées, compétences)</td><td><span class="tag must">Must</span></td></tr>
+    <tr><td>BF-07</td><td>Candidats</td><td>Déposer son CV au format PDF ; le recruteur peut le télécharger</td><td><span class="tag must">Must</span></td></tr>
+    <tr><td>BF-08</td><td>Candidatures</td><td>Postuler à une offre avec une lettre de motivation</td><td><span class="tag must">Must</span></td></tr>
+    <tr><td>BF-09</td><td>Candidatures</td><td>Suivre le statut de ses candidatures (« Mes candidatures »)</td><td><span class="tag must">Must</span></td></tr>
+    <tr><td>BF-10</td><td>Candidatures</td><td>Recruteur : voir les candidatures reçues pour une offre et changer leur statut</td><td><span class="tag must">Must</span></td></tr>
+    <tr><td>BF-11</td><td>Entretiens</td><td>Planifier un entretien (date, mode, lieu ou lien) et l'annuler</td><td><span class="tag must">Must</span></td></tr>
+    <tr><td>BF-12</td><td>Notifications</td><td>Recevoir une notification à chaque événement important ; compteur des non lues</td><td><span class="tag must">Must</span></td></tr>
+    <tr><td>BF-13</td><td>Tableau de bord</td><td>Recruteur : offres actives, candidatures par statut, entretiens à venir</td><td><span class="tag should">Should</span></td></tr>
+    <tr><td>BF-14</td><td>Administration</td><td>Administrateur : lister et désactiver des comptes, retirer une offre</td><td><span class="tag should">Should</span></td></tr>
+    <tr><td>BF-15</td><td>Offres</td><td>Recherche avancée avec GraphQL</td><td><span class="tag could">Could</span></td></tr>
+    <tr><td>BF-16</td><td>Traitements périodiques</td><td>Clôture automatique des offres expirées chaque nuit (Spring Batch)</td><td><span class="tag could">Could</span></td></tr>
+    <tr><td>BF-17</td><td>Sécurité</td><td>Gestion des comptes et des rôles avec Keycloak (OAuth2 / OpenID Connect)</td><td><span class="tag could">Could</span></td></tr>
+  </table>
+
+  <h2>6. Besoins non fonctionnels</h2>
+  <table>
+    <tr><th style="width:20%">Critère</th><th>Exigence</th></tr>
+    <tr><td><b>Sécurité</b></td><td>Mots de passe hachés (BCrypt) ; jeton JWT signé, valable 24 h ; vérification du jeton dans la Gateway ; contrôle des rôles sur chaque endpoint ; aucune donnée sensible dans les logs.</td></tr>
+    <tr><td><b>Résilience</b></td><td>Les appels entre services sont protégés par Resilience4J (timeout, retry, circuit breaker, fallback). Si le service des offres tombe, la candidature renvoie un message clair (HTTP 503) au lieu de bloquer.</td></tr>
+    <tr><td><b>Découplage</b></td><td>Une base de données par microservice ; les notifications passent par RabbitMQ, donc une panne du service de notification ne bloque pas les candidatures.</td></tr>
+    <tr><td><b>Performance</b></td><td>Réponse en moins d'une seconde pour la recherche d'offres en local ; listes paginées.</td></tr>
+    <tr><td><b>Évolutivité</b></td><td>Chaque service peut être lancé en plusieurs instances ; la Gateway répartit la charge via Eureka (<code>lb://</code>).</td></tr>
+    <tr><td><b>Maintenabilité</b></td><td>Architecture en couches (controller, service, repository, DTO) ; contrats d'API écrits ; revue de code obligatoire par Pull Request.</td></tr>
+    <tr><td><b>Portabilité</b></td><td>Tout l'environnement démarre avec une seule commande : <code>docker compose up</code>.</td></tr>
+    <tr><td><b>Documentation</b></td><td>Swagger / OpenAPI pour chaque service, collection Postman, README avec l'ordre de démarrage.</td></tr>
+    <tr><td><b>Qualité</b></td><td>Tests unitaires (services métier) et tests d'intégration (controllers et base de données) ; intégration continue GitHub Actions à chaque Pull Request.</td></tr>
+    <tr><td><b>Ergonomie</b></td><td>Interface Angular responsive, formulaires réactifs avec messages de validation, navigation adaptée au rôle.</td></tr>
+  </table>
+
+  <h2>7. Règles de gestion</h2>
+  <table>
+    <tr><th style="width:8%">ID</th><th>Règle</th></tr>
+    <tr><td>RG-01</td><td>Un e-mail ne peut être utilisé que par un seul compte.</td></tr>
+    <tr><td>RG-02</td><td>Seul un recruteur peut publier une offre, et il ne peut modifier ou clôturer que ses propres offres.</td></tr>
+    <tr><td>RG-03</td><td>On ne peut pas postuler à une offre clôturée (<code>CLOSED</code>) ou dont la date limite est passée.</td></tr>
+    <tr><td>RG-04</td><td>Un candidat ne peut postuler qu'une seule fois à la même offre.</td></tr>
+    <tr><td>RG-05</td><td>Une candidature suit le cycle : <code>SUBMITTED → IN_REVIEW → INTERVIEW → ACCEPTED</code> ou <code>REJECTED</code>. <code>ACCEPTED</code> et <code>REJECTED</code> sont des états finaux.</td></tr>
+    <tr><td>RG-06</td><td>Un entretien ne peut être planifié que pour une candidature au statut <code>IN_REVIEW</code> ou <code>INTERVIEW</code>, et à une date future.</td></tr>
+    <tr><td>RG-07</td><td>Le CV doit être un fichier PDF de 5 Mo maximum.</td></tr>
+    <tr><td>RG-08</td><td>Chaque changement de statut et chaque entretien planifié génère une notification pour le candidat.</td></tr>
+    <tr><td>RG-09</td><td>Une offre dont la date limite est dépassée est clôturée automatiquement (bonus Spring Batch).</td></tr>
+  </table>
+
+  <h2>8. Contraintes techniques</h2>
+  <p>Le socle technique est imposé par le sujet. Le tableau indique comment chaque exigence est couverte.</p>
+  <table>
+    <tr><th style="width:24%">Exigence du sujet</th><th>Choix technique</th></tr>
+    <tr><td>Frontend</td><td>Angular : composants, services, routing, guards, intercepteur JWT, formulaires réactifs, tableau de bord</td></tr>
+    <tr><td>API Gateway</td><td>Spring Cloud Gateway (WebFlux) : point d'entrée unique <code>:8080</code>, routage, CORS, filtre JWT</td></tr>
+    <tr><td>Service Discovery</td><td>Eureka Server <code>:8761</code></td></tr>
+    <tr><td>Configuration</td><td>Spring Cloud Config Server <code>:8888</code>, fichiers dans <code>config-repo/</code></td></tr>
+    <tr><td>Microservices métier</td><td>7 services Spring Boot 3.5 (Java 21) : auth, recruiter, job-offer, candidate, application, interview, notification</td></tr>
+    <tr><td>Persistance</td><td>PostgreSQL 16, une base par service (Spring Data JPA)</td></tr>
+    <tr><td>Communication synchrone</td><td>OpenFeign entre services (via Eureka)</td></tr>
+    <tr><td>Communication asynchrone</td><td>RabbitMQ : exchange <code>recruitment.events</code> (type topic), file <code>notification.queue</code></td></tr>
+    <tr><td>Résilience</td><td>Resilience4J : circuit breaker, retry, timeout, fallback</td></tr>
+    <tr><td>Sécurité</td><td>Spring Security + JWT (auth-service) ; Keycloak en bonus</td></tr>
+    <tr><td>Documentation et tests</td><td>springdoc-openapi (Swagger UI), Postman, JUnit 5, Mockito, tests d'intégration Spring Boot</td></tr>
+    <tr><td>Déploiement</td><td>Un Dockerfile par service + <code>docker-compose.yml</code> (PostgreSQL, RabbitMQ, infrastructure, services)</td></tr>
+    <tr><td>Gestion de version</td><td>Git + GitHub : branches <code>main</code>, <code>develop</code>, <code>feature/*</code>, Pull Requests avec revue, CI GitHub Actions</td></tr>
+  </table>
+
+  <h2>9. Livrables</h2>
+  <table>
+    <tr><th style="width:35%">Livrable</th><th>Contenu</th></tr>
+    <tr><td>Cahier des charges, conception, planification</td><td>Le présent dossier</td></tr>
+    <tr><td>Diagrammes UML</td><td>Cas d'utilisation, classes, 3 diagrammes de séquence, architecture, cycle de vie d'une candidature</td></tr>
+    <tr><td>Code source</td><td>Dépôt GitHub : backend (Maven multi-modules), frontend Angular, configurations</td></tr>
+    <tr><td>Déploiement</td><td>Dockerfiles, <code>docker-compose.yml</code>, scripts de démarrage</td></tr>
+    <tr><td>Documentation</td><td>README, Swagger de chaque service, collection Postman</td></tr>
+    <tr><td>Rapport de tests</td><td>Résultats des tests unitaires et d'intégration, captures des tests de panne</td></tr>
+    <tr><td>Soutenance</td><td>Présentation PowerPoint et démonstration en direct</td></tr>
+  </table>
+
+  <h2>10. Critères d'acceptation (scénario de démonstration)</h2>
+  <p>Le projet est accepté si le scénario suivant fonctionne de bout en bout, à travers la Gateway :</p>
+  <ol>
+    <li>Un recruteur crée son compte, se connecte, crée son entreprise et publie une offre.</li>
+    <li>Un visiteur trouve l'offre avec la recherche ; il crée un compte candidat, remplit son profil et dépose son CV.</li>
+    <li>Le candidat postule : la candidature est enregistrée et le recruteur reçoit une notification.</li>
+    <li>Le recruteur passe la candidature à <code>IN_REVIEW</code>, puis planifie un entretien : le candidat reçoit deux notifications.</li>
+    <li>Le service des offres est arrêté : une nouvelle candidature renvoie un message clair (fallback, HTTP 503), et le reste de la plateforme continue de fonctionner.</li>
+    <li>Les 10 applications sont visibles dans Eureka, et tout l'environnement démarre avec <code>docker compose up</code>.</li>
+  </ol>
+</section>
+
+<!-- ============================ PARTIE 2 ============================ -->
+<section class="part">
+  <div class="wide-block">
+  <div class="part-title"><h1>Partie 2 : Conception</h1><p>Comment la plateforme est construite</p></div>
+
+<h2>1. Architecture technique</h2>
+  <p>Le client Angular passe toujours par l'<b>API Gateway</b>. Celle-ci vérifie le jeton JWT, puis transmet la requête au bon microservice, qu'elle trouve dans <b>Eureka</b>. Chaque microservice lit sa configuration dans le <b>Config Server</b> au démarrage et possède <b>sa propre base</b> PostgreSQL. Les services s'appellent en direct (OpenFeign, protégé par Resilience4J) quand ils ont besoin d'une réponse immédiate, et s'échangent des événements par <b>RabbitMQ</b> pour les notifications.</p>
+  <figure class="wide">
+<img src="../uml/architecture.png" alt="architecture">
+    <figcaption>Figure 1 : architecture microservices de SmartRecruitment</figcaption>
+  </figure>
+</div>
+
+  <h3>Justification du découpage</h3>
+  <table>
+    <tr><th style="width:24%">Service</th><th style="width:9%">Port</th><th>Responsabilité et raison du découpage</th></tr>
+    <tr><td>auth-service</td><td>8081</td><td>Comptes, mots de passe, émission du JWT. La sécurité est transverse : un seul service émet les jetons.</td></tr>
+    <tr><td>recruiter-service</td><td>8082</td><td>Recruteurs et entreprises. Données et règles différentes de celles des candidats.</td></tr>
+    <tr><td>job-offer-service</td><td>8083</td><td>Offres d'emploi. Très sollicité en lecture (recherche publique), il peut être dupliqué seul.</td></tr>
+    <tr><td>candidate-service</td><td>8084</td><td>Profils candidats, compétences et CV.</td></tr>
+    <tr><td>application-service</td><td>8085</td><td>Candidatures et leur statut. Cœur métier qui relie offres et candidats.</td></tr>
+    <tr><td>interview-service</td><td>8086</td><td>Entretiens : planification et annulation, avec leur propre cycle de vie.</td></tr>
+    <tr><td>notification-service</td><td>8087</td><td>Notifications. Fonctionne en asynchrone : sa panne ne bloque pas les autres services.</td></tr>
+  </table>
+
+  <h2>2. Diagramme de cas d'utilisation</h2>
+  <figure>
+<img src="../uml/cas-utilisation.png" alt="cas-utilisation">
+    <figcaption>Figure 2 : diagramme de cas d'utilisation (acteurs : Visiteur, Candidat, Recruteur, Administrateur, Système)</figcaption>
+  </figure>
+
+  <div class="wide-block">
+<h2>3. Diagramme de classes</h2>
+  <p>Chaque microservice a son propre modèle et sa propre base. <b>Il n'y a pas de clé étrangère entre deux bases</b> : un service garde seulement l'identifiant d'un objet d'un autre service (par exemple <code>offerId</code>), et il interroge ce service par OpenFeign quand il a besoin des détails. Ces références logiques sont dessinées en pointillés.</p>
+  <figure class="wide">
+<img src="../uml/classes.png" alt="classes">
+    <figcaption>Figure 3 : diagramme de classes par microservice (traits pleins : relations JPA dans une même base ; pointillés : références par identifiant entre services)</figcaption>
+  </figure>
+</div>
+  <table>
+    <tr><th style="width:26%">Énumération</th><th>Valeurs</th></tr>
+    <tr><td><code>Role</code></td><td>CANDIDATE, RECRUITER, ADMIN</td></tr>
+    <tr><td><code>ContractType</code></td><td>CDI, CDD, STAGE, ALTERNANCE, FREELANCE</td></tr>
+    <tr><td><code>OfferStatus</code></td><td>OPEN, CLOSED</td></tr>
+    <tr><td><code>ApplicationStatus</code></td><td>SUBMITTED, IN_REVIEW, INTERVIEW, ACCEPTED, REJECTED</td></tr>
+    <tr><td><code>InterviewMode</code></td><td>ON_SITE, VIDEO, PHONE</td></tr>
+    <tr><td><code>InterviewStatus</code></td><td>SCHEDULED, DONE, CANCELLED</td></tr>
+  </table>
+
+  <h2>4. Cycle de vie d'une candidature</h2>
+  <figure>
+<img src="../uml/etats-candidature.png" alt="etats-candidature">
+    <figcaption>Figure 4 : diagramme d'états d'une candidature (chaque transition publie l'événement <code>application.status-changed</code>)</figcaption>
+  </figure>
+
+  <h2>5. Diagrammes de séquence</h2>
+  <h3>5.1 Connexion et accès sécurisé (JWT)</h3>
+  <figure>
+<img src="../uml/sequence-connexion.png" alt="sequence-connexion">
+    <figcaption>Figure 5 : connexion et transmission de l'identité aux services</figcaption>
+  </figure>
+
+  <div class="wide-block">
+<h3>5.2 Postuler à une offre (synchrone + asynchrone + résilience)</h3>
+  <figure class="wide">
+<img src="../uml/sequence-postuler.png" alt="sequence-postuler">
+    <figcaption>Figure 6 : dépôt d'une candidature avec OpenFeign, Resilience4J et RabbitMQ</figcaption>
+  </figure>
+</div>
+
+  <div class="wide-block">
+<h3>5.3 Changement de statut et notification</h3>
+  <figure class="wide">
+<img src="../uml/sequence-notification.png" alt="sequence-notification">
+    <figcaption>Figure 7 : le recruteur change le statut, le candidat est notifié de façon asynchrone</figcaption>
+  </figure>
+</div>
+
+  <h2>6. Communication entre services</h2>
+  <h3>Synchrone (OpenFeign)</h3>
+  <table>
+    <tr><th>Appelant</th><th>Appelé</th><th>Endpoint</th><th>Protection Resilience4J</th></tr>
+    <tr><td>application-service</td><td>job-offer-service</td><td><code>GET /api/offers/{id}</code></td><td>Circuit breaker, retry, timeout, fallback 503</td></tr>
+    <tr><td>application-service</td><td>candidate-service</td><td><code>GET /api/candidates/{id}</code></td><td>Circuit breaker, fallback 503</td></tr>
+    <tr><td>interview-service</td><td>application-service</td><td><code>GET /api/applications/{id}</code></td><td>Timeout, fallback</td></tr>
+  </table>
+  <h3>Asynchrone (RabbitMQ)</h3>
+  <table>
+    <tr><th>Routing key</th><th>Publié par</th><th>Quand</th><th>Consommé par</th></tr>
+    <tr><td><code>application.submitted</code></td><td>application-service</td><td>Un candidat postule</td><td>notification-service</td></tr>
+    <tr><td><code>application.status-changed</code></td><td>application-service</td><td>Le recruteur change le statut</td><td>notification-service</td></tr>
+    <tr><td><code>interview.scheduled</code></td><td>interview-service</td><td>Un entretien est planifié</td><td>notification-service</td></tr>
+  </table>
+  <p>Exchange <code>recruitment.events</code> de type <b>topic</b> ; la file <code>notification.queue</code> est liée aux clés <code>application.*</code> et <code>interview.*</code>. Les messages sont au format JSON. Un message qui échoue plusieurs fois part dans une file d'erreurs (DLQ) pour ne pas être perdu.</p>
+
+  <h2>7. Sécurité et droits d'accès</h2>
+  <table>
+    <tr><th>Fonction</th><th>Visiteur</th><th>Candidat</th><th>Recruteur</th><th>Admin</th></tr>
+    <tr><td>Rechercher et consulter les offres</td><td>✔</td><td>✔</td><td>✔</td><td>✔</td></tr>
+    <tr><td>Créer un compte, se connecter</td><td>✔</td><td>✔</td><td>✔</td><td>✔</td></tr>
+    <tr><td>Profil candidat, CV, postuler, mes candidatures</td><td></td><td>✔</td><td></td><td></td></tr>
+    <tr><td>Entreprise, offres, traitement des candidatures, entretiens</td><td></td><td></td><td>✔</td><td></td></tr>
+    <tr><td>Télécharger le CV d'un candidat</td><td></td><td></td><td>✔</td><td>✔</td></tr>
+    <tr><td>Notifications</td><td></td><td>✔</td><td>✔</td><td></td></tr>
+    <tr><td>Gestion des comptes, modération des offres</td><td></td><td></td><td></td><td>✔</td></tr>
+  </table>
+  <p>Routes publiques (sans jeton) : <code>POST /api/auth/register</code>, <code>POST /api/auth/login</code>, <code>GET /api/offers/**</code>. Toutes les autres routes exigent un jeton valide ; la Gateway transmet l'identité aux services par les en-têtes <code>X-User-Id</code> et <code>X-User-Role</code>. Côté Angular, des <i>guards</i> bloquent les pages selon le rôle et un intercepteur ajoute le jeton à chaque requête.</p>
+
+  <h2>8. Déploiement</h2>
+  <p>Chaque service possède un Dockerfile. Le fichier <code>docker-compose.yml</code> lance l'ensemble dans cet ordre : PostgreSQL (7 bases) et RabbitMQ → Eureka → Config Server → les 7 microservices → Gateway → frontend Angular. Les conteneurs communiquent sur un réseau Docker commun, et seuls la Gateway (8080), le frontend (4200) et les consoles d'administration (Eureka 8761, RabbitMQ 15672) sont exposés.</p>
+</section>
+
+<!-- ============================ PARTIE 3 ============================ -->
+<section class="part">
+  <div class="part-title"><h1>Partie 3 : Planification</h1><p>Qui fait quoi, et quand</p></div>
+
+  <h2>1. Méthode de travail</h2>
+  <p>Nous travaillons en <b>3 itérations d'une semaine</b>, inspirées de Scrum : chaque semaine se termine par une version qui fonctionne (<code>v0.1</code>, <code>v0.2</code>, <code>v1.0</code>). Le principe est simple : <b>l'essentiel qui marche d'abord, les bonus ensuite</b>.</p>
+  <ul>
+    <li><b>Suivi :</b> tableau GitHub Projects (À faire → En cours → En revue → Terminé), une issue par tâche avec un responsable.</li>
+    <li><b>Git :</b> <code>main</code> (versions livrées) ← <code>develop</code> (intégration) ← <code>feature/&lt;service&gt;</code> (travail de chacun). Les branches <code>main</code> et <code>develop</code> sont protégées : toute modification passe par une Pull Request relue par un autre membre, et la CI GitHub Actions doit être verte.</li>
+    <li><b>Points d'équipe :</b> lundi et jeudi (15 min : fait, à faire, blocages) ; revue de la semaine le dimanche soir, avec fusion de <code>develop</code> dans <code>main</code>.</li>
+    <li><b>Contrats d'API :</b> écrits dès le départ (<code>docs/CONTRATS-API.md</code>), ce qui permet à chacun d'avancer en parallèle.</li>
+  </ul>
+
+  <h2>2. Répartition des rôles</h2>
+  <p>Chaque membre est responsable de bout en bout de ses microservices : base de données, API, tests, Swagger, requêtes Postman <b>et pages Angular</b> correspondantes.</p>
+  <table>
+    <tr><th style="width:22%">Membre</th><th style="width:30%">Microservices</th><th>Autres responsabilités</th></tr>
+    <tr><td><b>Adam ASAAS</b><br>chef de projet</td><td>auth-service + infrastructure (Eureka, Config Server, Gateway)</td><td>Sécurité JWT, squelette Angular (routing, guards, intercepteur), Docker Compose, CI, revue des Pull Requests, présentation et démo</td></tr>
+    <tr><td><b>Adam BIBILOU</b></td><td>recruiter-service, job-offer-service</td><td>Recherche d'offres, pages Angular offres et entreprise ; bonus GraphQL</td></tr>
+    <tr><td><b>Chafiq MOUYAH</b></td><td>candidate-service, application-service</td><td>OpenFeign + Resilience4J, publication RabbitMQ, pages Angular candidat et candidatures</td></tr>
+    <tr><td><b>Nizar BELKHADIRE</b></td><td>interview-service, notification-service</td><td>Consommation RabbitMQ, pages Angular entretiens, notifications et tableau de bord ; bonus Spring Batch</td></tr>
+  </table>
+
+  <div class="wide-block">
+<h2>3. Diagramme de Gantt</h2>
+  <figure class="wide">
+<img src="../uml/gantt.png" alt="gantt">
+    <figcaption>Figure 8 : diagramme de Gantt du projet</figcaption>
+  </figure>
+</div>
+
+  <h2>4. Jalons</h2>
+  <table>
+    <tr><th style="width:12%">Version</th><th style="width:16%">Date</th><th>Critère de validation</th></tr>
+    <tr><td><code>v0.1</code></td><td>dim. 15/12</td><td>Conception terminée ; tous les services démarrent et sont visibles dans Eureka ; CRUD de base accessible via la Gateway</td></tr>
+    <tr><td><code>v0.2</code></td><td>dim. 22/12</td><td>Scénario complet : JWT, OpenFeign + Resilience4J, RabbitMQ ; écrans Angular principaux ; démo de bout en bout</td></tr>
+    <tr><td><code>v1.0</code></td><td>28/12</td><td>Docker Compose complet, tests, Postman, rapport et présentation : version de la soutenance</td></tr>
+  </table>
+
+  <h2>5. Tâches par semaine</h2>
+  <h3>Semaine 1 (09/12 → 15/12) : conception et fondations</h3>
+  <table>
+    <tr><th style="width:20%">Qui</th><th>Tâches</th></tr>
+    <tr><td>Adam ASAAS</td><td>Dépôt GitHub et squelette (fait) · cahier des charges · diagramme d'architecture · auth-service · squelette Angular</td></tr>
+    <tr><td>Adam BIBILOU</td><td>Entités et CRUD de recruiter-service et job-offer-service · sa partie du diagramme de classes</td></tr>
+    <tr><td>Chafiq MOUYAH</td><td>Entités et CRUD de candidate-service et application-service · sa partie du diagramme de classes · séquence « Postuler »</td></tr>
+    <tr><td>Nizar BELKHADIRE</td><td>Entités et CRUD de interview-service et notification-service · sa partie du diagramme de classes · séquence « Notification »</td></tr>
+    <tr><td>Tous</td><td>Diagramme de cas d'utilisation (réunion d'une heure)</td></tr>
+  </table>
+  <h3>Semaine 2 (16/12 → 22/12) : logique métier et échanges entre services</h3>
+  <table>
+    <tr><th style="width:20%">Qui</th><th>Tâches</th></tr>
+    <tr><td>Adam ASAAS</td><td>Filtre JWT dans la Gateway · guards et intercepteur Angular · revue des Pull Requests</td></tr>
+    <tr><td>Adam BIBILOU</td><td>Règles métier des offres (clôture, filtres) · pages Angular offres et entreprise</td></tr>
+    <tr><td>Chafiq MOUYAH</td><td>OpenFeign vers offres et candidats · Resilience4J · publication RabbitMQ · pages Angular candidat et candidatures</td></tr>
+    <tr><td>Nizar BELKHADIRE</td><td>Consommation RabbitMQ et notifications · publication <code>interview.scheduled</code> · pages entretiens, notifications et tableau de bord</td></tr>
+  </table>
+  <h3>Semaine 3 (23/12 → 28/12) : qualité et soutenance</h3>
+  <table>
+    <tr><th style="width:20%">Qui</th><th>Tâches</th></tr>
+    <tr><td>Adam ASAAS</td><td>Docker Compose complet · README final · présentation PowerPoint · scénario de démo</td></tr>
+    <tr><td>Tous</td><td>Tests unitaires et d'intégration · Postman · Swagger · captures · leur partie du rapport</td></tr>
+    <tr><td>Bonus</td><td>GraphQL (recherche d'offres) · Spring Batch (clôture des offres expirées) · Keycloak</td></tr>
+    <tr><td>27–28/12</td><td>Deux répétitions complètes de la démo</td></tr>
+  </table>
+
+  <h2>6. Matrice RACI</h2>
+  <p>R = réalise · A = approuve (responsable final) · C = consulté · I = informé</p>
+  <table>
+    <tr><th>Livrable</th><th>Adam ASAAS</th><th>Adam BIBILOU</th><th>Chafiq MOUYAH</th><th>Nizar BELKHADIRE</th></tr>
+    <tr><td>Cahier des charges</td><td>A/R</td><td>C</td><td>C</td><td>C</td></tr>
+    <tr><td>Diagramme de cas d'utilisation</td><td>A</td><td>R</td><td>R</td><td>R</td></tr>
+    <tr><td>Diagramme de classes</td><td>A</td><td>R</td><td>R</td><td>R</td></tr>
+    <tr><td>Diagrammes de séquence</td><td>A/R</td><td>C</td><td>R</td><td>R</td></tr>
+    <tr><td>Architecture et infrastructure Spring Cloud</td><td>A/R</td><td>I</td><td>I</td><td>I</td></tr>
+    <tr><td>auth-service et sécurité JWT</td><td>A/R</td><td>I</td><td>C</td><td>I</td></tr>
+    <tr><td>recruiter-service, job-offer-service</td><td>A</td><td>R</td><td>C</td><td>I</td></tr>
+    <tr><td>candidate-service, application-service</td><td>A</td><td>C</td><td>R</td><td>C</td></tr>
+    <tr><td>interview-service, notification-service</td><td>A</td><td>I</td><td>C</td><td>R</td></tr>
+    <tr><td>Pages Angular</td><td>A</td><td>R</td><td>R</td><td>R</td></tr>
+    <tr><td>Docker Compose, CI</td><td>A/R</td><td>C</td><td>C</td><td>C</td></tr>
+    <tr><td>Tests, Postman</td><td>A</td><td>R</td><td>R</td><td>R</td></tr>
+    <tr><td>Rapport, présentation et démo</td><td>A/R</td><td>R</td><td>R</td><td>R</td></tr>
+  </table>
+
+  <h2>7. Risques et solutions prévues</h2>
+  <table>
+    <tr><th style="width:30%">Risque</th><th style="width:11%">Impact</th><th>Solution prévue</th></tr>
+    <tr><td>Retard d'un membre sur son service</td><td>Élevé</td><td>Points du lundi et du jeudi ; règle « bloqué plus de 2 h = on prévient » ; le chef réaffecte une tâche si besoin</td></tr>
+    <tr><td>Services incompatibles entre eux</td><td>Élevé</td><td>Contrats d'API écrits dès le départ et validés par le chef ; DTO recopiés dans chaque client</td></tr>
+    <tr><td>Conflits Git et code cassé sur <code>develop</code></td><td>Moyen</td><td>Branches protégées, Pull Requests relues, CI obligatoire, petites PR fréquentes</td></tr>
+    <tr><td>Environnement différent selon les machines</td><td>Moyen</td><td>Docker Compose pour PostgreSQL et RabbitMQ ; même JDK 21 ; script de démarrage commun</td></tr>
+    <tr><td>Manque de temps pour les bonus</td><td>Faible</td><td>Priorités MoSCoW : les fonctions <i>Must</i> d'abord, les bonus seulement après <code>v0.2</code></td></tr>
+    <tr><td>Panne pendant la démo</td><td>Élevé</td><td>Deux répétitions complètes ; données de démo préparées ; vidéo de secours de la démo</td></tr>
+  </table>
+</section>
+
+</body>
+</html>

@@ -1,183 +1,190 @@
-# Lance TOUTE l'application :
-#   1) ./mvnw clean package -DskipTests      (construit les jars)
-#   2) docker compose up -d --build
-# Pour le developpement local, seulement la base et RabbitMQ :
-#   docker compose up -d postgres rabbitmq
+# Réglages communs aux services métier
+x-service-env: &service-env
+  SPRING_PROFILES_ACTIVE: docker
+  SPRING_CONFIG_IMPORT: "optional:configserver:http://config-server:8888"
+  SPRING_RABBITMQ_HOST: rabbitmq
+  JAVA_TOOL_OPTIONS: -Xmx256m
 
-x-common-env: &common-env
-  CONFIG_SERVER_URL: http://config-server:8888
-  EUREKA_URL: http://discovery-server:8761/eureka
-  DB_HOST: postgres
-  DB_PORT: 5432
-  DB_USER: ${POSTGRES_USER:-smart}
-  DB_PASSWORD: ${POSTGRES_PASSWORD:-smart}
-  RABBIT_HOST: rabbitmq
-  JWT_SECRET: ${JWT_SECRET:-smart-recruitment-demo-secret-key-change-me-2026}
+x-service-depends: &service-depends
+  services-db:
+    condition: service_healthy
+  rabbitmq:
+    condition: service_healthy
+  eureka-server:
+    condition: service_healthy
+  config-server:
+    condition: service_healthy
 
 services:
-  postgres:
-    image: postgres:16-alpine
-    container_name: sr-postgres
+  auth-db:
+    image: postgres:16
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-smart}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-smart}
-      POSTGRES_DB: smart
-    ports:
-      - "5433:5432"   # 5433 cote PC pour ne pas gener un PostgreSQL deja installe
+      POSTGRES_DB: auth_db
+      POSTGRES_USER: smart
+      POSTGRES_PASSWORD: smart
     volumes:
-      - pgdata:/var/lib/postgresql/data
-      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - auth-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-smart}"]
+      test: ["CMD-SHELL", "pg_isready -U smart -d auth_db"]
       interval: 5s
       retries: 10
 
-  rabbitmq:
-    image: rabbitmq:3.13-management-alpine
-    container_name: sr-rabbitmq
-    ports:
-      - "5672:5672"
-      - "15672:15672"   # interface web : http://localhost:15672 (guest / guest)
+  # un serveur PostgreSQL, avec une base séparée par service métier
+  services-db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: smart
+      POSTGRES_PASSWORD: smart
+    volumes:
+      - services-data:/var/lib/postgresql/data
+      - ./infra/postgres/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
-      interval: 10s
-      retries: 10
+      # -h localhost : prêt seulement quand les bases sont créées
+      test: ["CMD-SHELL", "pg_isready -h localhost -U smart -d notification_db"]
+      interval: 5s
+      retries: 20
 
-  discovery-server:
-    build: ./infrastructure/discovery-server
-    container_name: sr-discovery-server
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "15673:15672"   # interface web (guest / guest)
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+
+  eureka-server:
+    build: ./eureka-server
     ports:
       - "8761:8761"
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:8761/actuator/health"]
-      interval: 10s
-      retries: 12
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/localhost/8761'"]
+      interval: 5s
+      retries: 20
 
   config-server:
-    build: ./infrastructure/config-server
-    container_name: sr-config-server
-    ports:
-      - "8888:8888"
-    environment:
-      EUREKA_URL: http://discovery-server:8761/eureka
-      CONFIG_REPO_PATH: file:/config-repo/
-    volumes:
-      - ./config-repo:/config-repo:ro
-    depends_on:
-      discovery-server:
-        condition: service_healthy
+    build: ./config-server
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:8888/actuator/health"]
-      interval: 10s
-      retries: 12
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/localhost/8888'"]
+      interval: 5s
+      retries: 20
 
   api-gateway:
-    build: ./infrastructure/api-gateway
-    container_name: sr-api-gateway
+    build: ./api-gateway
     ports:
       - "8080:8080"
     environment:
-      <<: *common-env
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_CONFIG_IMPORT: "optional:configserver:http://config-server:8888"
     depends_on:
+      eureka-server:
+        condition: service_healthy
       config-server:
         condition: service_healthy
+    restart: on-failure
 
   auth-service:
-    build: ./services/auth-service
-    container_name: sr-auth-service
-    ports:
-      - "8081:8081"
+    build: ./auth-service
     environment:
-      <<: *common-env
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_CONFIG_IMPORT: "optional:configserver:http://config-server:8888"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://auth-db:5432/auth_db
     depends_on:
+      auth-db:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
       config-server:
         condition: service_healthy
-      postgres:
-        condition: service_healthy
+    restart: on-failure
 
   recruiter-service:
-    build: ./services/recruiter-service
-    container_name: sr-recruiter-service
-    ports:
-      - "8082:8082"
+    build: ./recruiter-service
     environment:
-      <<: *common-env
-    depends_on:
-      config-server:
-        condition: service_healthy
-      postgres:
-        condition: service_healthy
+      <<: *service-env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://services-db:5432/recruiter_db
+      APP_AGENT_URL: http://ai-cv-agent:8000
+    depends_on: *service-depends
+    restart: on-failure
 
   job-offer-service:
-    build: ./services/job-offer-service
-    container_name: sr-job-offer-service
-    ports:
-      - "8083:8083"
+    build: ./job-offer-service
     environment:
-      <<: *common-env
-    depends_on:
-      config-server:
-        condition: service_healthy
-      postgres:
-        condition: service_healthy
+      APP_AGENT_URL: http://ai-cv-agent:8000
+      <<: *service-env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://services-db:5432/job_offer_db
+    depends_on: *service-depends
+    restart: on-failure
+
+  # analyse de CV : aucun port publié, seul candidate-service l'appelle
+  ai-cv-agent:
+    build: ./ai-cv-agent
+    environment:
+      # facultatif, à mettre dans un fichier .env (jamais dans Git)
+      AI_PROVIDER: ${AI_PROVIDER:-}   # gemini ou openai
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-}
+    restart: on-failure
 
   candidate-service:
-    build: ./services/candidate-service
-    container_name: sr-candidate-service
-    ports:
-      - "8084:8084"
+    build: ./candidate-service
     environment:
-      <<: *common-env
-    depends_on:
-      config-server:
-        condition: service_healthy
-      postgres:
-        condition: service_healthy
+      <<: *service-env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://services-db:5432/candidate_db
+      APP_AGENT_URL: http://ai-cv-agent:8000
+    volumes:
+      - cv-data:/app/uploads
+    depends_on: *service-depends
+    restart: on-failure
 
   application-service:
-    build: ./services/application-service
-    container_name: sr-application-service
-    ports:
-      - "8085:8085"
+    build: ./application-service
     environment:
-      <<: *common-env
-    depends_on:
-      config-server:
-        condition: service_healthy
-      postgres:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
+      <<: *service-env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://services-db:5432/application_db
+    depends_on: *service-depends
+    restart: on-failure
 
   interview-service:
-    build: ./services/interview-service
-    container_name: sr-interview-service
-    ports:
-      - "8086:8086"
+    build: ./interview-service
     environment:
-      <<: *common-env
-    depends_on:
-      config-server:
-        condition: service_healthy
-      postgres:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
+      <<: *service-env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://services-db:5432/interview_db
+    depends_on: *service-depends
+    restart: on-failure
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:8025:8025"
 
   notification-service:
-    build: ./services/notification-service
-    container_name: sr-notification-service
-    ports:
-      - "8087:8087"
+    build: ./notification-service
     environment:
-      <<: *common-env
+      <<: *service-env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://services-db:5432/notification_db
+      SPRING_MAIL_HOST: ${SMTP_HOST:-mailpit}
+      SPRING_MAIL_PORT: ${SMTP_PORT:-1025}
+      SPRING_MAIL_USERNAME: ${SMTP_USERNAME:-}
+      SPRING_MAIL_PASSWORD: ${SMTP_PASSWORD:-}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: ${SMTP_AUTH:-false}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED: ${SMTP_TLS:-false}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: ${SMTP_TLS:-false}
+      APP_MAIL_FROM: ${SMTP_FROM:-recrutement@example.test}
+    depends_on: *service-depends
+    restart: on-failure
+
+  # Angular compilé, servi par nginx, qui transmet /api au Gateway
+  frontend:
+    build: ./frontend/smart-recruitment-ui
+    ports:
+      - "4200:80"
     depends_on:
-      config-server:
-        condition: service_healthy
-      postgres:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
+      - api-gateway
+    restart: on-failure
 
 volumes:
-  pgdata:
+  auth-data:
+  services-data:
+  cv-data:

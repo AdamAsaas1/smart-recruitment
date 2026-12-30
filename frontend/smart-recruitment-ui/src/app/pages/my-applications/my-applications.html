@@ -1,0 +1,45 @@
+@if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+<section class="panel">
+  <h1>Mes candidatures</h1>
+  <ul class="list">
+    @for (a of applications(); track a.id) {
+    <li class="row between">
+      <span><a [routerLink]="['/offres', a.offerId]">{{ a.jobTitle ?? 'Offre ' + a.offerId }}</a><br>
+        <span class="muted">Envoyée le {{ a.appliedAt | date:'dd/MM/yyyy' }}@if (a.cvFileName) { avec {{ a.cvFileName }} }</span></span>
+      <span class="tag status">{{ a.status | label }}</span>
+    </li>
+    } @empty { <li>{{ applications() ? 'Aucune candidature pour le moment.' : 'Chargement...' }}</li> }
+  </ul>
+</section>
+<section class="panel">
+  <h2>Mes entretiens</h2>
+  <ul class="list">
+    @for (i of interviews(); track i.id) {
+    <li class="row between">
+      <div>
+        <strong>{{ i.jobTitle || 'Offre ' + i.jobOfferId }} @if (i.companyName) { · {{ i.companyName }} }</strong>
+        <p>{{ i.scheduledAt | date:'dd/MM/yyyy à HH:mm (ZZZZ)' }} · {{ i.durationMinutes }} min · {{ i.mode | label }}</p>
+        @if (i.status === 'SCHEDULED' || i.status === 'RESCHEDULED') {
+          @if (i.mode === 'VIDEO' && i.meetingLinkOrLocation?.startsWith('https://')) {
+            <a class="btn" [href]="i.meetingLinkOrLocation" target="_blank" rel="noopener noreferrer">Rejoindre la visioconférence</a>
+          } @else {
+            <strong>{{ i.mode === 'PHONE' ? 'Téléphone' : 'Lieu' }}</strong> · {{ i.meetingLinkOrLocation }}
+          }
+        }
+      </div>
+      <span class="tag status">{{ i.status | label }}</span>
+    </li>
+    } @empty { <li>Aucun entretien prévu.</li> }
+  </ul>
+</section>
+<section class="panel">
+  <h2>Notifications</h2>
+  <ul class="list">
+    @for (n of inbox.items(); track n.id) {
+    <li class="row between">
+      <span><strong>{{ n.title }}</strong> · {{ n.createdAt | date:'dd/MM/yyyy HH:mm' }}<br>{{ n.message }}</span>
+      @if (!n.readFlag) { <button type="button" class="btn ghost" (click)="inbox.markRead(n)">Marquer comme lue</button> }
+    </li>
+    } @empty { <li>Aucune notification.</li> }
+  </ul>
+</section>

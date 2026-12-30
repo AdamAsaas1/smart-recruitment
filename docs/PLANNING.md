@@ -16,10 +16,10 @@ Principe : **l'essentiel qui marche d'abord, les bonus ensuite.**
 
 | Qui | Tâches |
 |---|---|
-| **Adam** | Dépôt GitHub, branches protégées, collaborateurs ✔ squelette (Eureka, Config, Gateway) ✔ · cahier des charges · diagramme d'architecture · auth-service (register/login + JWT) · squelette Angular |
-| **Membre 2** | Entités + CRUD de recruiter-service et job-offer-service · recherche d'offres · sa partie du diagramme de classes |
-| **Membre 3** | Entités + CRUD de candidate-service et application-service · sa partie du diagramme de classes · séquence « Postuler à une offre » |
-| **Membre 4** | Entités + CRUD de interview-service et notification-service · sa partie du diagramme de classes · séquence « Notification après changement de statut » |
+| **Adam ASAAS (chef)** | Dépôt GitHub, branches protégées, collaborateurs ✔ squelette (Eureka, Config, Gateway) ✔ · cahier des charges · diagramme d'architecture · auth-service (register/login + JWT) · squelette Angular |
+| **Adam** | Entités + CRUD de recruiter-service et job-offer-service · recherche d'offres · sa partie du diagramme de classes |
+| **Chafiq** | Entités + CRUD de candidate-service et application-service · sa partie du diagramme de classes · séquence « Postuler à une offre » |
+| **Nizar** | Entités + CRUD de interview-service et notification-service · sa partie du diagramme de classes · séquence « Notification après changement de statut » |
 | **Tous** | Diagramme de cas d'utilisation (réunion de 1 h) |
 
 ✅ **Fin de semaine :** les 10 applications sont visibles dans Eureka ; chaque service répond via la Gateway.
@@ -28,10 +28,10 @@ Principe : **l'essentiel qui marche d'abord, les bonus ensuite.**
 
 | Qui | Tâches |
 |---|---|
-| **Adam** | Filtre JWT dans la Gateway (`X-User-Id`, `X-User-Role`) · guards et intercepteur Angular · revue des PR |
-| **Membre 2** | Règles métier des offres (clôture, filtres) · pages Angular des offres et de l'entreprise |
-| **Membre 3** | OpenFeign vers offres et candidats · Resilience4J (circuit breaker et fallback) · publication RabbitMQ · pages Angular candidat et candidatures |
-| **Membre 4** | Consommation RabbitMQ → notifications · publication `interview.scheduled` · pages Angular entretiens, notifications et tableau de bord |
+| **Adam ASAAS (chef)** | Filtre JWT dans la Gateway (`X-User-Id`, `X-User-Role`) · guards et intercepteur Angular · revue des PR |
+| **Adam** | Règles métier des offres (clôture, filtres) · pages Angular des offres et de l'entreprise |
+| **Chafiq** | OpenFeign vers offres et candidats · Resilience4J (circuit breaker et fallback) · publication RabbitMQ · pages Angular candidat et candidatures |
+| **Nizar** | Consommation RabbitMQ → notifications · publication `interview.scheduled` · pages Angular entretiens, notifications et tableau de bord |
 
 ✅ **Fin de semaine :** démo de bout en bout : un candidat postule, le recruteur accepte et planifie un entretien, le candidat reçoit les notifications.
 
@@ -39,7 +39,7 @@ Principe : **l'essentiel qui marche d'abord, les bonus ensuite.**
 
 | Qui | Tâches |
 |---|---|
-| **Adam** | Docker Compose complet · README final · présentation PowerPoint · scénario de démo |
+| **Adam ASAAS (chef)** | Docker Compose complet · README final · présentation PowerPoint · scénario de démo |
 | **Tous** | Tests unitaires et d'intégration de leurs services · collection Postman · Swagger · captures pour le rapport · leur partie du rapport |
 | **Bonus (si le temps le permet)** | GraphQL (recherche d'offres) · Spring Batch (clôture des offres expirées) · Keycloak |
 | **27-28/12** | **Deux répétitions complètes de la démo** |

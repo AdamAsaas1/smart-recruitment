@@ -1,0 +1,30 @@
+flowchart LR
+    UI["Angular SPA<br/>:4200"] -->|"REST + Bearer JWT"| GW["API Gateway :8080<br/>routage · CORS · filtre JWT"]
+    subgraph INFRA["Infrastructure Spring Cloud"]
+        EU["Eureka :8761"]
+        CS["Config Server :8888"] --- REPO[("config-repo")]
+    end
+    subgraph SVC["Microservices métier"]
+        AUTH["auth-service :8081"]
+        REC["recruiter-service :8082"]
+        JOB["job-offer-service :8083"]
+        CAN["candidate-service :8084"]
+        APP["application-service :8085"]
+        INT["interview-service :8086"]
+        NOT["notification-service :8087"]
+    end
+    GW -->|"lb://"| AUTH & REC & JOB & CAN & APP & INT & NOT
+    GW -.->|découverte| EU
+    APP -->|"OpenFeign + Resilience4J"| JOB
+    APP -->|"OpenFeign + Resilience4J"| CAN
+    INT -->|OpenFeign| APP
+    APP -->|"application.*"| MQ{{"RabbitMQ<br/>recruitment.events"}}
+    INT -->|"interview.*"| MQ
+    MQ -->|notification.queue| NOT
+    AUTH --- D1[("auth_db")]
+    REC --- D2[("recruiter_db")]
+    JOB --- D3[("joboffer_db")]
+    CAN --- D4[("candidate_db")]
+    APP --- D5[("application_db")]
+    INT --- D6[("interview_db")]
+    NOT --- D7[("notification_db")]

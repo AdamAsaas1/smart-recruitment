@@ -8,7 +8,7 @@ Chaque membre est **responsable de bout en bout** de ses microservices : la base
 **Microservice :** `auth-service` (inscription, connexion, JWT, rôles)
 
 **Responsabilités techniques**
-- Infrastructure : `discovery-server`, `config-server`, `api-gateway`
+- Infrastructure : `eureka-server`, `config-server`, `api-gateway`
 - Sécurité : émission du JWT (auth-service) et vérification dans la Gateway
 - `docker-compose.yml`, scripts de démarrage, CI GitHub Actions
 - Squelette Angular : layout, routing, page de connexion, guards, intercepteur JWT
@@ -19,14 +19,14 @@ Chaque membre est **responsable de bout en bout** de ses microservices : la base
 - Anime les points d'équipe et suit le planning
 - Prépare la présentation finale et le scénario de démonstration
 
-### Membre 2 : offres et entreprises
+### Adam BIBILOU : offres et entreprises
 **Microservices :** `recruiter-service`, `job-offer-service`
 - CRUD des recruteurs et des entreprises
 - Publication, modification et clôture des offres
 - Recherche d'offres (mot-clé, ville, type de contrat) ; en bonus : GraphQL
 - Angular : liste et recherche des offres, détail d'une offre, publication d'une offre, profil entreprise
 
-### Membre 3 : candidats et candidatures
+### Chafiq MOUYAH : candidats et candidatures
 **Microservices :** `candidate-service`, `application-service`
 - Profil candidat, compétences, dépôt de CV
 - Candidature à une offre et suivi du statut
@@ -35,7 +35,7 @@ Chaque membre est **responsable de bout en bout** de ses microservices : la base
 - Publication des événements `application.submitted` et `application.status-changed`
 - Angular : profil candidat, dépôt de CV, bouton « Postuler », page « Mes candidatures »
 
-### Membre 4 : entretiens et notifications
+### Nizar BELKHADIRE : entretiens et notifications
 **Microservices :** `interview-service`, `notification-service`
 - Planification des entretiens (date, mode, lieu)
 - Publication de l'événement `interview.scheduled`
@@ -47,7 +47,7 @@ Chaque membre est **responsable de bout en bout** de ses microservices : la base
 
 R = Réalise · A = Approuve (responsable final) · C = Consulté · I = Informé
 
-| Livrable | Adam (chef) | Membre 2 | Membre 3 | Membre 4 |
+| Livrable | Adam ASAAS (chef) | Adam | Chafiq | Nizar |
 |---|---|---|---|---|
 | Cahier des charges | A/R | C | C | C |
 | Diagramme de cas d'utilisation | A | R | R | R |

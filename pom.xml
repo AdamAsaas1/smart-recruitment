@@ -1,10 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
-
-    <!-- POM parent du monorepo : versions communes a tous les modules -->
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
@@ -14,30 +12,27 @@
 
     <groupId>com.smartrecruitment</groupId>
     <artifactId>smart-recruitment</artifactId>
-    <version>1.0.0-SNAPSHOT</version>
+    <version>1.0-SNAPSHOT</version>
     <packaging>pom</packaging>
-    <name>SmartRecruitment</name>
-    <description>Plateforme de recrutement - architecture microservices (Spring Boot, Spring Cloud, Angular)</description>
+    <modules>
+        <module>eureka-server</module>
+        <module>config-server</module>
+        <module>api-gateway</module>
+        <module>auth-service</module>
+        <module>candidate-service</module>
+        <module>application-service</module>
+        <module>common-security</module>
+        <module>recruiter-service</module>
+        <module>job-offer-service</module>
+        <module>interview-service</module>
+        <module>notification-service</module>
+    </modules>
 
     <properties>
         <java.version>21</java.version>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <spring-cloud.version>2025.0.3</spring-cloud.version>
-        <springdoc.version>2.8.17</springdoc.version>
     </properties>
-
-    <modules>
-        <module>infrastructure/discovery-server</module>
-        <module>infrastructure/config-server</module>
-        <module>infrastructure/api-gateway</module>
-        <module>services/auth-service</module>
-        <module>services/recruiter-service</module>
-        <module>services/job-offer-service</module>
-        <module>services/candidate-service</module>
-        <module>services/application-service</module>
-        <module>services/interview-service</module>
-        <module>services/notification-service</module>
-    </modules>
-
     <dependencyManagement>
         <dependencies>
             <dependency>
@@ -48,29 +43,20 @@
                 <scope>import</scope>
             </dependency>
             <dependency>
-                <groupId>org.springdoc</groupId>
-                <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-                <version>${springdoc.version}</version>
+                <groupId>com.smartrecruitment</groupId>
+                <artifactId>common-security</artifactId>
+                <version>${project.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
 
     <build>
-        <pluginManagement>
-            <plugins>
-                <plugin>
-                    <groupId>org.springframework.boot</groupId>
-                    <artifactId>spring-boot-maven-plugin</artifactId>
-                    <configuration>
-                        <excludes>
-                            <exclude>
-                                <groupId>org.projectlombok</groupId>
-                                <artifactId>lombok</artifactId>
-                            </exclude>
-                        </excludes>
-                    </configuration>
-                </plugin>
-            </plugins>
-        </pluginManagement>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
     </build>
+
 </project>

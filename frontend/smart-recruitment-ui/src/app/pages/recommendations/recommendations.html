@@ -1,0 +1,29 @@
+<h1>Offres pour moi</h1>
+<p class="muted">Les offres ouvertes, classées selon le nombre de critères que votre CV documente. Ce pourcentage ne mesure pas vos chances d'être recruté.</p>
+@if (cvs(); as list) {
+@if (list.length) {
+<label class="label">CV utilisé
+  <select class="field" (change)="load(+$any($event.target).value)">
+    @for (cv of list; track cv.id) { <option [value]="cv.id">{{ cv.fileName }}</option> }
+  </select>
+</label>
+<br>
+@if (offers(); as results) {
+@for (o of results; track o.offerId) {
+<article class="panel">
+  <div class="row between">
+    <h2><a [routerLink]="['/offres', o.offerId]">{{ o.title }}</a></h2>
+    @if (o.coverage.percent !== null) { <strong>Couverture des critères : {{ o.coverage.percent }} %</strong> } @else { <span class="muted">Offre ou CV trop peu détaillé pour un pourcentage</span> }
+  </div>
+  <p class="muted">{{ o.companyName }}</p>
+  <p>{{ o.coverage.documented }} documenté(s), {{ o.coverage.toClarify }} à préciser, {{ o.coverage.notMentioned }} non mentionné(s)</p>
+  @if (o.strengths.length) { <div class="row">@for (s of o.strengths; track $index) { <span class="tag">{{ s }}</span> }</div> }
+  <p><a class="btn ghost" [routerLink]="['/offres', o.offerId, 'analyse']">Voir l'analyse détaillée</a></p>
+</article>
+} @empty { <p>Aucune offre ouverte pour le moment.</p> }
+} @else if (!error()) { <p role="status">Comparaison en cours...</p> }
+} @else {
+<p>Ajoutez d'abord un CV dans <a routerLink="/profil">Profil et CV</a>.</p>
+}
+} @else if (!error()) { <p>Chargement...</p> }
+@if (error()) { <p class="error" role="alert">{{ error() }}</p> }

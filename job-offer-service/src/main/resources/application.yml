@@ -1,0 +1,36 @@
+server:
+  port: 8083
+
+spring:
+  servlet:
+    multipart:
+      max-file-size: 8MB
+      max-request-size: 9MB
+  application:
+    name: job-offer-service
+  config:
+    import: "optional:configserver:http://localhost:8888"
+  datasource:
+    url: jdbc:postgresql://localhost:5433/job_offer_db
+    username: smart
+    password: smart
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+  batch:
+    jdbc:
+      initialize-schema: always
+    job:
+      enabled: false
+  graphql:
+    graphiql:
+      enabled: true
+
+app:
+  security:
+    enabled: false
+  batch:
+    expire-cron: "0 0 2 * * *"

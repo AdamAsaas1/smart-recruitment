@@ -21,3 +21,17 @@ jobs:
         run: |
           chmod +x mvnw
           ./mvnw -B verify
+
+  cv-agent:
+    name: Tests de l'agent CV (Python)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ai-cv-agent
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q

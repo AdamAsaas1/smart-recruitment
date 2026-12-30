@@ -1,0 +1,29 @@
+<div class="panel">
+  <h1>Inscription</h1>
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <label class="label">Je suis
+      <select class="field" formControlName="role">
+        <option value="CANDIDATE">Candidat</option>
+        <option value="RECRUITER">Recruteur</option>
+      </select>
+    </label>
+    @if (form.controls.role.value === 'RECRUITER') {
+      <p class="notice">Étape 1 sur 2 · Créez votre accès professionnel. À l’étape suivante, préparez la fiche de votre entreprise et un justificatif d’immatriculation en PDF.</p>
+    }
+    <label class="label">{{ form.controls.role.value === 'RECRUITER' ? 'E-mail professionnel' : 'Email' }}
+      <input class="field" type="email" formControlName="email" autocomplete="email">
+    </label>
+    @if (form.controls.email.touched && form.controls.email.invalid) {
+    <small class="error">Entrez un email valide</small>
+    }
+    <label class="label">Mot de passe (8 caractères minimum)
+      <input class="field" type="password" formControlName="password" autocomplete="new-password">
+    </label>
+    @if (form.controls.password.touched && form.controls.password.invalid) {
+    <small class="error">8 caractères minimum</small>
+    }
+    @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+    <p><button class="btn" [disabled]="loading()">{{ loading() ? 'Inscription...' : form.controls.role.value === 'RECRUITER' ? 'Créer mon accès et continuer' : 'Créer mon compte' }}</button></p>
+  </form>
+  <p>Déjà inscrit ? <a routerLink="/login" queryParamsHandling="preserve">Connexion</a></p>
+</div>

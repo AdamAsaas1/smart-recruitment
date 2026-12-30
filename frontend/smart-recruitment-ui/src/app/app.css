@@ -1,0 +1,9 @@
+.topbar { display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: space-between; align-items: center; padding: 14px 24px; background: #1e293b; color: white; }
+.brand { font-weight: 700; font-size: 1.2rem; color: white; text-decoration: none; }
+nav { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; }
+nav a, .link { color: #cbd5e1; text-decoration: none; padding: 4px 0; }
+nav a:hover, nav a.active, .link:hover { color: white; }
+.link { background: none; border: 0; font: inherit; cursor: pointer; }
+.page { max-width: 960px; margin: 32px auto; padding: 0 16px; }
+.notifications { display:inline-flex; align-items:center; gap:5px; }
+.badge { padding:2px 6px; border-radius:12px; background:#be123c; color:white; font-size:.76rem; font-weight:700; }

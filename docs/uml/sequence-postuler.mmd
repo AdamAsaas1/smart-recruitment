@@ -1,0 +1,25 @@
+sequenceDiagram
+    autonumber
+    actor C as Candidat
+    participant G as API Gateway
+    participant AP as application-service
+    participant JO as job-offer-service
+    participant CA as candidate-service
+    participant MQ as RabbitMQ
+    participant N as notification-service
+    C->>G: POST /api/applications { offerId, coverLetter }
+    G->>AP: requête + X-User-Id
+    AP->>JO: GET /api/offers/{id} (OpenFeign)
+    alt job-offer-service disponible
+        JO-->>AP: offre (status OPEN)
+        AP->>CA: GET /api/candidates/{id} (OpenFeign)
+        CA-->>AP: profil candidat
+        AP->>AP: vérifie RG-03 et RG-04 puis enregistre (SUBMITTED)
+        AP-)MQ: publie application.submitted
+        AP-->>C: 201 Created
+        MQ-)N: notification.queue
+        N->>N: crée la notification du recruteur
+    else panne ou timeout
+        AP->>AP: circuit breaker → fallback
+        AP-->>C: 503 « Service des offres indisponible, réessayez plus tard »
+    end

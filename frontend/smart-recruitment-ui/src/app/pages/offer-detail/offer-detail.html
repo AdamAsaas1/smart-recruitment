@@ -1,0 +1,74 @@
+<p><a routerLink="/offres">← Toutes les offres</a></p>
+@if (offer(); as o) {
+<article class="panel">
+  <h1>{{ o.title }}</h1>
+  <p class="muted">{{ o.companyName }} · {{ o.location }} · {{ o.contractType | label }} · {{ o.remoteMode | label }}</p>
+  @if (o.salaryMin && o.salaryMax) { <p>Salaire : {{ o.salaryMin }} à {{ o.salaryMax }} DH</p> }
+  <p style="white-space: pre-line">{{ o.description }}</p>
+  <h2>Compétences demandées</h2>
+  <div class="row">@for (s of o.requiredSkills; track s) { <span class="tag">{{ s }}</span> } @empty { <span class="muted">Non précisées</span> }</div>
+  @if (company(); as c) {
+    <section style="border-block:1px solid #dce4ef;margin:1.5rem 0;padding:1rem 0">
+      <div class="row">
+        @if (c.logoAvailable) { <img [src]="'/api/companies/' + c.id + '/logo'" alt="" width="72" height="72" style="object-fit:contain"> }
+        <div>
+          <h2>{{ c.name }}</h2>
+          <p class="muted">{{ c.industry }} · {{ c.location }} {{ c.country }}</p>
+        </div>
+      </div>
+      <p style="white-space:pre-line">{{ c.description }}</p>
+      <div class="row">
+        @if (c.website) { <a [href]="c.website" target="_blank" rel="noopener noreferrer">Site de l’entreprise ↗</a> }
+        @if (c.brochureAvailable) { <a [href]="'/api/companies/' + c.id + '/brochure'" download>Télécharger la fiche entreprise (PDF)</a> }
+      </div>
+    </section>
+  }
+  <br>
+  @if (application(); as a) {
+  <p class="success" role="status">Candidature envoyée le {{ a.appliedAt | date:'dd/MM/yyyy' }}@if (a.cvFileName) { avec « {{ a.cvFileName }} » }.
+    <a routerLink="/candidatures">Suivre ma candidature</a></p>
+  } @else if (o.status !== 'PUBLISHED') {
+  <p class="muted">Cette offre n'accepte plus de candidatures.</p>
+  } @else if (!auth.isLoggedIn() || auth.hasRole('CANDIDATE')) {
+  <div class="row">
+    @if (!applying()) { <button type="button" class="btn" (click)="startApply()">Postuler</button> }
+    <a class="btn ghost" [routerLink]="['/offres', o.id, 'analyse']">Analyser mon CV pour cette offre</a>
+  </div>
+  }
+  @if (noProfile()) {
+  <p>Avant de postuler, <a routerLink="/profil" [queryParams]="{ returnUrl: '/offres/' + o.id }">créez votre profil candidat</a>.</p>
+  }
+</article>
+
+@if (applying()) {
+<section class="panel">
+  <h2>Postuler : {{ o.title }}</h2>
+  <p class="muted">{{ o.companyName }}</p>
+  <h3>1. Choisir le CV</h3>
+  <ul class="list">
+    @for (cv of cvs(); track cv.id) {
+    <li class="row between">
+      <label><input type="radio" name="cv" [checked]="cv.id === selectedCvId()" (change)="select(cv.id)"> {{ cv.fileName }}
+        <span class="muted">({{ cv.uploadedAt | date:'dd/MM/yyyy HH:mm' }})</span></label>
+      <button type="button" class="btn ghost" (click)="view(cv)">Consulter</button>
+    </li>
+    } @empty { <li>Aucun CV enregistré.</li> }
+  </ul>
+  <label class="label">Importer un CV (PDF ou DOCX, 10 Mo maximum)
+    <input #file class="field" type="file" accept=".pdf,.docx" [disabled]="busy()" (change)="upload(file)">
+  </label>
+  <h3>2. Lettre de motivation (facultative)</h3>
+  <textarea class="field" rows="5" maxlength="4000" aria-label="Lettre de motivation" [value]="coverLetter()" (input)="coverLetter.set($any($event.target).value)"></textarea>
+  <h3>3. Confirmer</h3>
+  @if (selectedCv(); as cv) {
+  <label><input type="checkbox" [checked]="confirmed()" (change)="confirmed.set($any($event.target).checked)">
+    J'envoie « {{ cv.fileName }} » pour le poste « {{ o.title }} » chez {{ o.companyName }}.</label>
+  } @else { <p class="muted">Choisissez d'abord un CV.</p> }
+  <p class="row">
+    <button type="button" class="btn" [disabled]="!selectedCv() || !confirmed() || busy()" (click)="send()">{{ busy() ? 'Patientez...' : 'Envoyer ma candidature' }}</button>
+    <button type="button" class="btn ghost" (click)="applying.set(false)">Annuler</button>
+  </p>
+</section>
+}
+} @else if (!error()) { <p>Chargement...</p> }
+@if (error()) { <p class="error" role="alert">{{ error() }}</p> }

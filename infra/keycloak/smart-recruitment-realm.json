@@ -1,0 +1,63 @@
+{
+  "realm": "smart-recruitment",
+  "enabled": true,
+  "registrationAllowed": true,
+  "roles": {
+    "realm": [
+      { "name": "CANDIDATE", "description": "Candidat recherchant un emploi" },
+      { "name": "RECRUITER", "description": "Recruteur publiant des offres et gérant les candidatures" },
+      { "name": "ADMIN", "description": "Administrateur de la plateforme" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "smart-recruitment-web",
+      "enabled": true,
+      "publicClient": true,
+      "directAccessGrantsEnabled": true,
+      "standardFlowEnabled": true,
+      "redirectUris": ["http://localhost:3000/*", "http://localhost:8080/*"],
+      "webOrigins": ["http://localhost:3000", "http://localhost:8080"]
+    },
+    {
+      "clientId": "smart-recruitment-api",
+      "enabled": true,
+      "bearerOnly": true
+    }
+  ],
+  "users": [
+    {
+      "username": "candidate1",
+      "email": "amina.benali@example.com",
+      "firstName": "Amina",
+      "lastName": "Benali",
+      "enabled": true,
+      "credentials": [
+        { "type": "password", "value": "candidate123", "temporary": false }
+      ],
+      "realmRoles": ["CANDIDATE"]
+    },
+    {
+      "username": "recruiter1",
+      "email": "karim@technova.example.com",
+      "firstName": "Karim",
+      "lastName": "El Idrissi",
+      "enabled": true,
+      "credentials": [
+        { "type": "password", "value": "recruiter123", "temporary": false }
+      ],
+      "realmRoles": ["RECRUITER"]
+    },
+    {
+      "username": "admin1",
+      "email": "admin@smartrecruitment.example.com",
+      "firstName": "Admin",
+      "lastName": "Platform",
+      "enabled": true,
+      "credentials": [
+        { "type": "password", "value": "admin123", "temporary": false }
+      ],
+      "realmRoles": ["ADMIN"]
+    }
+  ]
+}

@@ -14,10 +14,10 @@ docs/*     ← documentation (UML, rapport)
 
 | Branche | Responsable |
 |---|---|
-| `feature/infrastructure`, `feature/auth-service` | Adam (chef) |
-| `feature/recruiter-service`, `feature/job-offer-service` | Membre 2 |
-| `feature/candidate-service`, `feature/application-service` | Membre 3 |
-| `feature/interview-service`, `feature/notification-service` | Membre 4 |
+| `feature/infrastructure`, `feature/auth-service` | Adam ASAAS (chef) |
+| `feature/recruiter-service`, `feature/job-offer-service` | Adam |
+| `feature/candidate-service`, `feature/application-service` | Chafiq |
+| `feature/interview-service`, `feature/notification-service` | Nizar |
 | `feature/frontend-<partie>` | Responsable de la partie concernée |
 
 ## 2. Le cycle de travail
@@ -67,10 +67,10 @@ Format : `type(portée): description à l'infinitif ou au présent`
 - **Package de base :** `com.smartrecruitment.<service>`
 - **Couches :** `controller` → `service` → `repository`. Un controller n'appelle jamais directement un repository.
 - **DTO :** des `record` Java, validés avec `@Valid` (`@NotBlank`, `@Email`, `@Size`…). On n'expose jamais une `@Entity` dans l'API.
-- **Erreurs :** on lance une `ResourceNotFoundException`, transformée automatiquement en `404` au format `ApiError`.
+- **Erreurs :** on lance une `ResponseStatusException` avec le bon code HTTP (`404`, `409`, `401`…), comme dans `auth-service`.
 - **Nommage :** `OfferController`, `OfferService`, `OfferRepository`, `Offer` (entité), `OfferDto`, `CreateOfferRequest`, `OfferMapper`.
 - **Swagger :** chaque endpoint est documenté (`@Operation(summary = "...")`).
-- **Configuration :** port, base de données et URL vont dans `config-repo/<service>.yml`, **jamais en dur dans le code**.
+- **Configuration :** port, base de données et URL vont dans `src/main/resources/application.yml` du service, **jamais en dur dans le code**. Ce qui est commun à tous les services (Eureka, JWT) est dans `config-server/src/main/resources/config/application.yml`.
 - **Secrets :** jamais de vrai mot de passe dans Git (le `.env` est ignoré).
 - **Base de données :** chaque service accède **uniquement à sa propre base**. Pour une donnée d'un autre service, on passe par OpenFeign ou par RabbitMQ.
 
@@ -78,7 +78,7 @@ Format : `type(portée): description à l'infinitif ou au présent`
 
 - [ ] Le code compile : `./mvnw clean verify`
 - [ ] Les endpoints respectent [docs/CONTRATS-API.md](docs/CONTRATS-API.md)
-- [ ] Les entrées sont validées et les erreurs sont au format `ApiError`
+- [ ] Les entrées sont validées et les erreurs renvoient le bon code HTTP
 - [ ] Il y a au moins un test unitaire (service) et un test d'intégration (controller)
 - [ ] L'endpoint est visible dans Swagger et ajouté à la collection Postman
 - [ ] La page Angular correspondante fonctionne via la Gateway
