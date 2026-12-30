@@ -135,17 +135,4 @@ public class LinkedinController {
                     .map(existing -> new Result(existing, true)).orElseThrow(() -> ex);
         }
     }
-
-    @PatchMapping("/{id}/confirm")
-    public JobOffer confirm(@RequestHeader("X-User-Id") Long userId,
-                            @RequestHeader(RoleChecker.ROLE_HEADER) String role, @PathVariable Long id,
-                            @RequestBody String company) {
-        access.requireOwner(userId, role, id);
-        JobOffer offer = repository.findById(id).orElseThrow();
-        if (!offer.isImported() || !offer.getCompanyName().equals(company.strip())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
-        }
-        offer.confirmCompany();
-        return repository.save(offer);
-    }
 }

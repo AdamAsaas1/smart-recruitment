@@ -11,7 +11,7 @@ export interface Preview { source: LinkedinSource | null; token: string | null; 
 
 export interface JobOffer {
   imported?: boolean;
-  linkedinId?: string; linkedinUrl?: string; sourceCompany?: string; sourceDate?: string; companyConfirmed?: boolean;
+  linkedinId?: string; linkedinUrl?: string; sourceCompany?: string; sourceDate?: string;
   id: number; title: string; description: string; companyId: number; companyName: string | null;
   recruiterId: number | null; location: string | null; contractType: string; remoteMode: string;
   salaryMin: number | null; salaryMax: number | null; requiredSkills: string[];
@@ -70,9 +70,6 @@ export class Api {
   }
   draft(token: string, body: object) {
     return this.http.post<{offer: JobOffer; duplicate: boolean}>(`/api/jobs/linkedin/${token}/draft`, body);
-  }
-  confirmCompany(id: number, name: string) {
-    return this.http.patch<JobOffer>(`/api/jobs/linkedin/${id}/confirm`, name);
   }
   external(body: object) {
     return this.http.post<AnalysisReport>('/api/candidates/me/analyses/external', body);

@@ -62,14 +62,10 @@
   @if (o.imported) {
     <p>@if (o.linkedinId) { <a [href]="o.linkedinUrl" target="_blank" rel="noopener noreferrer">LinkedIn · {{ o.linkedinId }}</a> }
       {{ o.sourceCompany }} {{ o.sourceDate }}</p>
-    @if (!o.companyConfirmed) {
-      <p class="notice">L’entreprise de l’annonce diffère de {{ o.companyName }} ou est inconnue.</p>
-      <button type="button" class="btn" (click)="confirm(o)">Confirmer l’attribution à {{ o.companyName }}</button>
-    }
   }
   <div class="row between">
     <h2>{{ o.title }} <span class="tag status">{{ o.status | label }}</span></h2>
-    @if (o.status === 'DRAFT') { <button type="button" class="btn" [disabled]="!!o.imported && !o.companyConfirmed" (click)="changeOffer(o, 'publish')">Publier</button> }
+    @if (o.status === 'DRAFT') { <button type="button" class="btn" (click)="changeOffer(o, 'publish')">Publier</button> }
     @if (o.status === 'PUBLISHED') { <button type="button" class="btn ghost" (click)="changeOffer(o, 'close')">Fermer l'offre</button> }
   </div>
   <ul class="list">

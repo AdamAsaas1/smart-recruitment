@@ -46,10 +46,6 @@ import { LabelPipe } from '../core/labels';
           @if (preview()?.source; as s) {
             @if (s.linkedinId) { <p>{{ s.linkedinUrl }} · Référence {{ s.linkedinId }}</p> }
             <p>{{ s.datePosted ? 'Publication : ' + s.datePosted : '' }} {{ s.employmentType }}</p>
-            @if (company() && s.companyName.trim().toLowerCase() !== company().trim().toLowerCase()) {
-              <p class="notice">Entreprise indiquée dans l’annonce : {{ s.companyName || 'inconnue' }}.
-                Le brouillon appartient à {{ company() }}. Vérifiez cette attribution avant publication.</p>
-            }
           }
           <fieldset [disabled]="busy()" (input)="report.set(null)" (change)="report.set(null)" style="border:0;padding:0;min-width:0">
             @if (preview()) {

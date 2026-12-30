@@ -129,7 +129,7 @@ public class JobOfferService {
     @Transactional
     public JobOffer publish(Long id) {
         JobOffer offer = getById(id);
-        if (offer.isImported() && (!offer.isCompanyConfirmed() || offer.getExpiresAt() == null
+        if (offer.isImported() && (offer.getExpiresAt() == null
                 || !offer.getExpiresAt().isAfter(Instant.now()) || offer.getContractType() == null
                 || offer.getRemoteMode() == null || offer.getTitle().isBlank() || offer.getDescription().isBlank())) {
             throw new org.springframework.web.server.ResponseStatusException(

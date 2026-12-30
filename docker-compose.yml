@@ -154,11 +154,24 @@ services:
     depends_on: *service-depends
     restart: on-failure
 
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:8025:8025"
+
   notification-service:
     build: ./notification-service
     environment:
       <<: *service-env
       SPRING_DATASOURCE_URL: jdbc:postgresql://services-db:5432/notification_db
+      SPRING_MAIL_HOST: ${SMTP_HOST:-mailpit}
+      SPRING_MAIL_PORT: ${SMTP_PORT:-1025}
+      SPRING_MAIL_USERNAME: ${SMTP_USERNAME:-}
+      SPRING_MAIL_PASSWORD: ${SMTP_PASSWORD:-}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: ${SMTP_AUTH:-false}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED: ${SMTP_TLS:-false}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: ${SMTP_TLS:-false}
+      APP_MAIL_FROM: ${SMTP_FROM:-recrutement@example.test}
     depends_on: *service-depends
     restart: on-failure
 
